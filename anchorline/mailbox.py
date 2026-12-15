@@ -9,11 +9,15 @@ from email import policy as emailpolicy
 IMAP_HOST, SMTP_HOST = "imap.gmail.com", "smtp.gmail.com"
 
 
+def _pw(password):
+    return "".join(password.split())          # Google shows app passwords as 4 groups separated by spaces
+
+
 def fetch_from(user, password, sender, limit=20):
     """Return parsed messages from `sender` in the last days; marks nothing read or deleted (BODY.PEEK)."""
     m = imaplib.IMAP4_SSL(IMAP_HOST)
     try:
-        m.login(user, password)
+        m.login(user, _pw(password))
         m.select("INBOX", readonly=True)
         typ, ids = m.search(None, "FROM", f'"{sender}"', "SINCE", _since())
         out = []
@@ -37,6 +41,6 @@ def _since():
 def smtp_factory(user, password):
     def make():
         s = smtplib.SMTP_SSL(SMTP_HOST, 465, timeout=20)
-        s.login(user, password)
+        s.login(user, _pw(password))
         return s
     return make
