@@ -1,6 +1,7 @@
 """Pre-open report built from the ledger only, plus guarded delivery. Previews are always available;
 actual sending needs EMAIL_SEND_ENABLED=true AND a configured recipient/SMTP. One report per period key
 (unique), bounded retries, visible state. Nothing here is ever sent while sending is disabled."""
+import json
 import smtplib
 from datetime import datetime
 from email.message import EmailMessage
@@ -30,6 +31,16 @@ def build(c, period: str, now: datetime, simulated=False) -> str:
         lines += [f"No trades. {n_an} item(s) analyzed; outcomes: {why}. A trade without a verified, supported reason is worse than no trade."]
     lines += ["", "Open positions (cost basis): " + (", ".join(f"{t} {v}" for t, v in pos) or "none"),
               f"Model spend to date (estimate): ${spend:.4f}"]
+    seen = q("SELECT a.doc_id,a.outcome,a.analysis,d.title,d.url FROM analyses a LEFT JOIN docs d ON d.doc_id=a.doc_id ORDER BY a.id DESC LIMIT 6")
+    if seen:
+        lines += ["", "Reviewed news and why (most recent):"]
+        for doc, out, an, title, url in seen:
+            try:
+                a = json.loads(an)
+            except ValueError:
+                a = {}
+            why = (a.get("thesis") or a.get("abstention_reason") or "no reason recorded").strip().replace("\n", " ")[:200]
+            lines.append(f"  - {a.get('ticker') or '?'} [{out}] {why}" + (f" | {url}" if url and str(url).startswith("http") else ""))
     rows = q("SELECT a.doc_id,a.outcome,a.analysis FROM analyses a WHERE a.outcome IN ('approved','would_trade') ORDER BY a.id DESC")
     if rows:
         lines += ["", "Decision basis (news doc ids): " + ", ".join(f"{d}:{o}" for d, o, _ in rows)]
