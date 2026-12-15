@@ -13,7 +13,7 @@ class ConfigError(ValueError):
 
 
 def _flag(env, name):
-    v = env.get(name, "false").strip().lower()
+    v = (env.get(name) or "false").strip().lower()   # unset or empty (CI passes empty) = off
     if v not in ("true", "false"):
         raise ConfigError(f"{name} must be true/false")
     return v == "true"
