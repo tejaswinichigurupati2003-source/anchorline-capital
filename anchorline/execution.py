@@ -24,6 +24,10 @@ class SubmissionDisabled(Exception):
     pass
 
 
+class BrokerRejected(Exception):
+    pass
+
+
 def held_qty(c, ticker):
     """Signed quantity from applied fills (buy +, sell -). Source of truth for closing."""
     return c.execute("SELECT COALESCE(SUM(CASE o.side WHEN 'buy' THEN f.qty ELSE -f.qty END),0) FROM fills f "
@@ -57,6 +61,11 @@ def submit(c, broker, client_id, enabled: bool):
             c.execute("UPDATE orders SET state='submitted' WHERE client_id=?", (client_id,))
         except BrokerTimeout:
             c.execute("UPDATE orders SET state='unknown' WHERE client_id=?", (client_id,))
+        except BrokerRejected:                          # definitive refusal: release what it reserved
+            c.execute("UPDATE orders SET state='rejected' WHERE client_id=?", (client_id,))
+            c.execute("UPDATE reservations SET status='closed' WHERE id=(SELECT reservation_id FROM orders WHERE client_id=?)", (client_id,))
+            c.execute("UPDATE closes SET status='closed' WHERE id=(SELECT close_id FROM orders WHERE client_id=?)", (client_id,))
+            return
     # submitting/unknown (e.g. after a crash): never resend blind; look it up first
     reconcile(c, broker, client_id)
 
@@ -90,7 +99,7 @@ def reconcile(c, broker, client_id):
         if st in TERMINAL:
             c.execute("UPDATE reservations SET status='closed' WHERE id=?", (o[2],))
             c.execute("UPDATE closes SET status='closed' WHERE id=?", (o[3],))
-        if held_qty(c, o[0]) == 0:                      # flat: drop position value and deadline
+        if o[3] is not None and held_qty(c, o[0]) == 0:   # a CLOSE left us flat: drop position value and deadline
             c.execute("DELETE FROM positions WHERE ticker=?", (o[0],))
             c.execute("DELETE FROM deadlines WHERE ticker=?", (o[0],))
         c.execute("COMMIT")

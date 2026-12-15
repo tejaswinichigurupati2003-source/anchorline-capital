@@ -45,7 +45,7 @@ def build_proposal(doc_id, a, quote, prev_volume) -> risk.Proposal:
                          (ask - bid) + entry * COST_BPS, int(D(prev_volume) * LIQ_PCT))
 
 
-def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVERSE):
+def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVERSE, live=False):
     """One document. Returns outcome string. Never raises on model failure (records and moves on)."""
     if c.execute("SELECT 1 FROM seen_docs WHERE doc_id=?", (doc.doc_id,)).fetchone():
         return "seen"
@@ -77,9 +77,10 @@ def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVER
                 prop = build_proposal(doc.doc_id, a, client.quote(a["ticker"]), bars["bars"][-1]["v"])
                 d = risk.reserve(c, prop, policy, now)
                 did = d["id"]
-                c.execute("UPDATE reservations SET status='shadow' WHERE decision_id=?", (did,))   # shadow: hold nothing
+                if not live:
+                    c.execute("UPDATE reservations SET status='shadow' WHERE decision_id=?", (did,))   # shadow: hold nothing
                 c.execute("INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", ("event:" + key, str(did)))
-                outcome = "would_trade" if d["approved"] else "risk_rejected: " + "; ".join(d["reasons"])
+                outcome = ("approved" if live else "would_trade") if d["approved"] else "risk_rejected: " + "; ".join(d["reasons"])
             except Exception as e:             # missing quote/bars or no exit window: fail closed
                 outcome = f"no_trade: {type(e).__name__}: {e}"[:160]
     c.execute("INSERT INTO analyses(doc_id,at,route,analysis,gate,outcome,decision_id,universe_version) VALUES(?,?,?,?,?,?,?,?)",

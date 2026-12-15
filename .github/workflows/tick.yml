@@ -1,0 +1,32 @@
+name: tick
+# Autonomous worker tick during US market hours (UTC, Mon-Fri). GitHub cron is best-effort: runs can start late
+# or be skipped, so exits have a 30-minute lead before the deadline close. Does nothing until the repo variable
+# TICK_ENABLED=true is set. Mode comes from repo variables (TRADING_MODE, ORDER_SUBMISSION_ENABLED, ...).
+on:
+  schedule:
+    - cron: "*/5 14-21 * * 1-5"
+  workflow_dispatch:
+concurrency:
+  group: tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    if: ${{ vars.TICK_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python -m anchorline.worker
+        env:
+          TRADING_MODE: ${{ vars.TRADING_MODE }}
+          ORDER_SUBMISSION_ENABLED: ${{ vars.ORDER_SUBMISSION_ENABLED }}
+          MAX_MODEL_SPEND: ${{ vars.MAX_MODEL_SPEND }}
+          PILOT_END_DATE: ${{ vars.PILOT_END_DATE }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
