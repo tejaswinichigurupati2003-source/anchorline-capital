@@ -61,7 +61,7 @@ Only one Alpaca paper account is known. If it is also the assessed account, deve
 - Known deploy consequence: the SQLite ledger must move to Postgres (Neon) for a serverless host; Vercel Hobby crons run at most daily, so the 5-minute worker/exit loop needs an external scheduler (GitHub Actions cron, best-effort timing, or QStash free tier). Exit reliability on a best-effort scheduler is a disclosed risk.
 
 ## Deployment (2026-12-16)
-- Vercel (free Hobby) project `anchorline-capital`: static **build-status page only** at https://anchorline-capital-eight.vercel.app (HTTP 200 checked with curl, no login). It is NOT the dashboard, has no DB/broker access and proves nothing about trading. Per-deployment URLs are SSO-protected (302), the alias is public.
+- (superseded by the Dashboard section below) Vercel (free Hobby) project `anchorline-capital`: static build-status page at https://anchorline-capital-eight.vercel.app (HTTP 200 checked with curl, no login). It is NOT the dashboard, has no DB/broker access and proves nothing about trading. Per-deployment URLs are SSO-protected (302), the alias is public.
 - Neon: **blocked**. `Neon_Database_Url` in `.env` is a GitHub URL, not a Postgres connection string (`scripts/check_db.py` fails to parse it). Needs the real `postgresql://...` string; code accepts `DATABASE_URL` or `Neon_Database_Url`.
 - Postgres port of the ledger, scheduler (GitHub Actions cron) and dashboards: not started.
 
@@ -85,3 +85,10 @@ Only one Alpaca paper account is known. If it is also the assessed account, deve
 ## Scheduler (2026-12-16)
 - Repo secrets (Alpaca, Gemini, OpenRouter, Neon) and variables set with the user's approval; mode `shadow`, `ORDER_SUBMISSION_ENABLED=false`, `TICK_ENABLED=true`, `MAX_MODEL_SPEND=5.00`, `PILOT_END_DATE=2026-12-18` (unconfirmed).
 - Manual `workflow_dispatch` run of `tick` succeeded in GitHub Actions: `recon_issues=0 | closes_sent=0 | docs={'seen': 6} | entries_placed=0` (shadow, no orders). Cron every 5 min, 14-21 UTC Mon-Fri; best-effort timing. Turn off by setting `TICK_ENABLED=false` or deleting the workflow after the pilot.
+
+## Dashboard (2026-12-16)
+- Vercel app (`api/index.py` + `dashboard/`): public status page (no balances), and token-gated Investment head / Owner / Family views with a dark terminal-cyan "ledger" UI. Auth is server-side: signed HttpOnly cookie carries role + family id; the family id never comes from the URL. Untrusted news/model text is HTML-escaped, strict CSP, no JavaScript. 8 dashboard tests (80 total) incl. P07-style family isolation, tampered cookie, XSS escaping, DB-down shows nothing.
+- Data comes from Neon through a SELECT-only role (`dash_ro`; write attempt verified blocked). Tokens/secrets generated into the git-ignored `.env` (names: DASHBOARD_DATABASE_URL, SESSION_SECRET, HEAD_TOKEN, OWNER_TOKEN, FAMILY_TOKENS).
+- Family allocation is a labeled DEMO (FAM-01 = 6.00%); the real percentages were never supplied. Only one family view exists (PDF: one representative view is enough).
+- Deployed code to https://anchorline-capital-eight.vercel.app (public page 200, /head redirects to /login). Production env vars not yet uploaded, so the live site shows "Live data is not connected" until they are.
+- Visual check done locally at desktop and mobile widths against the real DB; not yet checked on the deployed site with data.

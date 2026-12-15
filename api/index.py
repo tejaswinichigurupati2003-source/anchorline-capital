@@ -3,13 +3,15 @@ signed cookie, never from request parameters, so a family user cannot ask for an
 import hashlib
 import hmac
 import os
+import sys
 import time
 from decimal import Decimal as D
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
-import _data as data
-from _ui import ARROW, chip, esc, money, outcome_chip, page, sparkline
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from dashboard import data  # noqa: E402
+from dashboard.ui import ARROW, chip, esc, money, outcome_chip, page, sparkline  # noqa: E402
 
 DEMO_SHARE = {"FAM-01": D("0.06")}      # DEMO allocation, not an actual percentage
 LIMITS = [("Single long", "7.5%"), ("Single short", "3%"), ("Gross exposure", "80%"), ("Aggregate shorts", "20%"),
