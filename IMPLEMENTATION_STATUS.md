@@ -1,0 +1,58 @@
+# Implementation status (authoritative)
+
+Last updated: 2026-12-16. Nothing is committed, deployed or sent. No external account is connected.
+
+## Capability assessment (2026-12-16, this machine)
+| Item | Finding |
+|---|---|
+| Runtime | Python 3.11.9, Node 26.8.1, git 2.56; sqlite3 via Python stdlib (CLI absent). Chosen stack: Python stdlib + SQLite, no dependencies yet. |
+| Credentials | Initially none. Later (same day) the user placed Alpaca paper, Gemini and OpenRouter keys in the git-ignored `.env`; only Alpaca verified. MAX_MODEL_SPEND still unset. |
+| Hosting / public URL | None provisioned. No spending limit agreed. |
+| Email | No provider/identity. Sending disabled (EMAIL_SEND_ENABLED=false); needs explicit user authorization. |
+| **Dates** | Today is the 16 Dec 2026 submission date. The original PDF's test window is 14-18 Dec 2026 and its deadline was 13 Dec; handoff says dates are unconfirmed. Per the PDF the window is already underway, so a deployed, assessed run for the full window is very likely not achievable. Needs user/organizer confirmation. |
+
+## Tasks
+| ID | State | Evidence / next |
+|---|---|---|
+| T00-T01 | passed | Stack choice above. |
+| T02-T03 | passed (code) | `anchorline/config.py`; tests `Cfg.*` (live URL rejected, submit only in paper mode, paper needs keys, defaults all off). Run: `python -m unittest discover -s tests -t . -v` -> 15 tests OK (2026-12-16, local, unit). |
+| T05 (broker) | passed (read-only) | 2026-12-16, `python scripts/check_alpaca.py` against paper endpoint: status ACTIVE, equity/cash 100000 USD, buying_power 200000 (margin x2), shorting_enabled True, not blocked. No orders placed. Limits: account-level flag only; per-symbol shortable/ETB and data entitlement unchecked. |
+| T04 | blocked | Gemini/OpenRouter keys are in .env but untested; MAX_MODEL_SPEND unset so no paid calls. |
+| T05 (rest) | blocked | Data entitlement/history, hosting, email. |
+| T10 | partial | Tables: kv, equity, positions, decisions, reservations. Missing: source docs, events, analyses, orders/fills, policy versions, usage, reports. |
+| T11 | partial | Equity snapshot + staleness check only; no broker reconciliation. |
+| T12 | passed (unit) | Long/short/gross/aggregate-short/planned-risk/liquidity/funding sizing in `risk.py`; R01-R03, R10, wrong-side stop. Liquidity & cost parameters are caller-supplied, **not validated**. |
+| T13 | partial | Atomic reservation + idempotency (R04 concurrent threads, R05 replay). Closing reservations and partial-fill release (R12) not built. |
+| T14-T16 | passed (unit) | Daily/pilot triggers exact-boundary, persisted, restart-safe (R06-R08); decisions incl. rejections stored with policy version. |
+| R09 | partial | Detection only; cancel/reduce action not built. |
+| R11 | not started | Short collateral/restricted proceeds. |
+| T20-T27 | not started | Evidence pipeline, model eval. Blocked on keys for real eval. |
+| T30-T33 | partial (simulated) | `execution.py`: intent persisted before send, unknown-send reconcile by client id, unique fill application, simulated broker. Tests X01, X02, X03, X05, disabled-by-default, no-intent-no-send: 21 tests total OK (2026-12-16, **simulation only**, proves nothing about Alpaca). Gaps: partial reservation release (R12), real broker adapter, reservation release on cancel-with-no-fill beyond terminal close. |
+| T34 | passed (unit + read-only broker cross-check) | `calendar.py` (NYSE 2026-27, hand-entered) + `exits.py`. `python scripts/check_calendar.py` (2026-12-16, read-only GET /v2/calendar): 502 Alpaca sessions, 0 mismatches in session days or close times vs our table. Tests: holidays/weekends, Dec 24 early close, DST UTC shift, entry=day one, pilot-end cap, no-window reject, out-of-range raises, X08 catch-up. |
+| T35 | passed (simulated) | Shared `closes` reservation: stop+deadline cannot over-close (X06); flat position clears state and a late duplicate cannot reverse into a short; X07 exit path has no model dependency. 33 tests OK, simulation only. |
+| T36, X10, X12 | not started | Halt/gap exception records, broker-vs-ledger position mismatch blocking, restart races. Stop/thesis exit triggers (price-based) not built: only the deadline trigger runs. Close orders are market-style via the sim; real order type/TIF unverified. |
+| T40-T45 | blocked | Needs Alpaca paper + data. |
+| T50-T55 | disabled | Shorts gated off (`Policy.shorts_enabled=False`, S06 tested). Long-only fallback by default. |
+| T60-T68 | not started / blocked | Email, reports, dashboards. |
+| T70-T78 | not started | |
+
+## Test-quality caveat
+Risk tests exercise real SQLite transactions, not mocks, but cover only the sizing/reservation module. No execution, broker, model, evidence, or deployment test exists. Zero trades have been placed; no performance claim exists.
+
+## Blockers to batch to the user
+1. Confirm actual deadline/assessed window given today is 16 Dec (PDF window 14-18 Dec).
+2. Provide, via env/secret store: Alpaca paper keys, Gemini/OpenRouter keys, and a MAX_MODEL_SPEND cap.
+3. Hosting choice + spending limit (a free tier needs persistent storage for SQLite and a worker).
+4. Email provider/identity and explicit send authorization; family allocations.
+
+## Next actions
+Build broker contract + fault simulator + order/fill ledger (T30-T33), exit worker with exchange calendar (T34), then evidence/model schemas (T20-T27).
+
+## Risk note
+**User confirmed (2026-12-16): only one paper account; if damaged they must create another.** So: read-only calls only, no orders of any kind until the user explicitly says so.
+Only one Alpaca paper account is known. If it is also the assessed account, development order tests would contaminate it (CLAUDE.md). Ask the user whether a second paper account exists before any T43 order test.
+
+## Spending limits (set 2026-12-16; user delegated the choice, "be wise")
+- Model spend: `MAX_MODEL_SPEND=5.00` USD total for the whole pilot (in git-ignored `.env`). Chosen small because funded credits are unverified. Enforcement lives in the model adapter (not built yet): once reached, no new analysis/entries; reconciliation and exits continue. Change only by the user.
+- Infrastructure: **$0**. Free tiers only (Vercel Hobby, Neon free, GitHub Actions). No paid upgrade, card or overage to be accepted without the user.
+- Known deploy consequence: the SQLite ledger must move to Postgres (Neon) for a serverless host; Vercel Hobby crons run at most daily, so the 5-minute worker/exit loop needs an external scheduler (GitHub Actions cron, best-effort timing, or QStash free tier). Exit reliability on a best-effort scheduler is a disclosed risk.
