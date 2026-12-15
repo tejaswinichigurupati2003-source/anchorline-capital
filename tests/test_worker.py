@@ -38,7 +38,7 @@ def rig(submit=True):
 
 
 def tick(c, cfg, cl, sim, now, news=NEWS):
-    return worker.tick(c, cfg, cl, sim, now, routes=[("fake", "m")], news=news, pilot_end=date(2026, 12, 18))
+    return worker.tick(c, cfg, cl, sim, now, routes=[("fake", "m")], news=news, pilot_end=date(2026, 12, 18), link_check=lambda u: (True, "HTTP 200"))
 
 
 def fill_all(sim):

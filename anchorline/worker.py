@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
 
-from . import policy as pol, calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, report, risk
+from . import learning, policy as pol, calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, report, risk
 from .alpaca import ReadOnlyClient
 from .alpaca_exec import AlpacaBroker
 from .universe import UNIVERSE
@@ -16,7 +16,7 @@ ROUTES = [("gemini", "gemini-3.5-flash-lite"), ("openrouter", "google/gemini-3.5
 CONC_EXIT = D("0.095")
 
 
-def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=ROUTES, news=None):
+def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=ROUTES, news=None, link_check=pl.links.check):
     pol.init(c)
     policy, log = policy or pol.active_policy(c), []
     anow = now.replace(tzinfo=timezone.utc)      # calendar/exits use aware UTC; the ledger stores naive UTC
@@ -38,6 +38,7 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
     for (cid,) in c.execute("SELECT client_id FROM orders WHERE state='intent'").fetchall():
         if cal.is_open(anow): ex.submit(c, broker, cid, cfg.submit_orders)
     sent = exits.run_once(c, broker, anow, cfg.submit_orders)
+    learned = learning.update(c)               # credit completed round trips to their news sources
     held = {p["symbol"]: p for p in positions}
     for t, p in held.items():
         reason = None
@@ -57,7 +58,7 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
     docs = [pl.to_doc(n) for n in news if set(n["symbols"]) & set(UNIVERSE)][:15]
     counts = {}
     for d in docs:
-        o = pl.process(c, d, routes, cfg.max_model_spend, now, client, policy, pilot_end, live=cfg.submit_orders)
+        o = pl.process(c, d, routes, cfg.max_model_spend, now, client, policy, pilot_end, live=cfg.submit_orders, link_check=link_check)
         counts[o.split(":")[0]] = counts.get(o.split(":")[0], 0) + 1
         if o == "budget_exhausted": break
     log.append(f"docs={counts}")

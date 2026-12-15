@@ -25,7 +25,7 @@ def setup(analysis):
 
 
 def run(c, doc=DOC, cap=D(5), now=NOW):
-    return pl.process(c, doc, [("fake", "m")], cap, now, FakeClient(), risk.Policy(), date(2026, 12, 18), U)
+    return pl.process(c, doc, [("fake", "m")], cap, now, FakeClient(), risk.Policy(), date(2026, 12, 18), U, link_check=lambda u: (True, "HTTP 200"))
 
 
 class Pipeline(unittest.TestCase):

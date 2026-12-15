@@ -19,7 +19,8 @@ LIMITS = [("Single long", "7.5%"), ("Single short", "3%"), ("Gross exposure", "8
 BUILD = [("Paper-only config guard", "tested", "ok"), ("Risk engine + Postgres ledger", "tested", "ok"),
          ("News → model → evidence gate", "running in shadow", "info"), ("Order lifecycle + exits + NYSE calendar", "simulator-tested only", "warn"),
          ("Alpaca order executor", "not exercised live", "warn"), ("Daily report + email delivery", "built; sending disabled", "warn"),
-         ("Policy-email intake", "not built", "bad"), ("Source-score learning", "not built", "bad"), ("Shorts", "disabled", "mut")]
+         ("Policy-email intake", "tested; no real mail seen yet", "warn"), ("Source-score learning", "built; no completed trades yet", "warn"),
+         ("News-link verification", "built; checked before every entry", "info"), ("Shorts", "disabled", "mut")]
 
 
 def secret():
@@ -139,6 +140,8 @@ def head_view(d):
     cap = os.environ.get("MAX_MODEL_SPEND", "5.00")
     pol = "".join(f"<tr><td>{esc(v)}</td><td>{esc(src)}</td><td>{esc(str(at)[:16])}</td><td class=q>{esc(' · '.join(f'{k}={x}' for k, x in data.parse(st, {}).items() if x not in (False, [])))}</td></tr>"
                   for v, src, at, st in d.get("policy", [])) or "<tr><td colspan=4 class=q>No policy versions yet.</td></tr>"
+    src = "".join(f"<tr><td>{esc(a)}</td><td class=n>{w}</td><td class=n>{l}</td><td class=n>{(D(w + 1) / D(w + l + 2)):.2f}</td></tr>" for a, w, l, _ in d.get("sources", [])) or "<tr><td colspan=4 class=q>No closed trades yet, so nothing has been learned.</td></tr>"
+    links_s = "Link checks: " + (", ".join(f"{'opened' if ok else 'failed'} {n}" for ok, n in d.get("links", [])) or "none yet") + "."
     mail_s = ", ".join(f"{k}: {n}" for k, n in d.get("mail", [])) or "none received"
     rep = "".join(f"<tr><td>{esc(p_)}</td><td>{chip(st, 'ok' if st == 'sent' else 'warn')}</td><td class=n>{a}</td></tr>" for p_, st, a in d.get("reports", [])) or "<tr><td colspan=3 class=q>No reports yet.</td></tr>"
     banner = ('<div class="note">Orders are <b>disabled</b>: the worker is in shadow mode. Decisions below are recorded, not traded.</div>'
@@ -159,6 +162,8 @@ def head_view(d):
 <p class="q">Mail outcomes (counts only; senders and text are never shown): {esc(mail_s)}</p></div>
 <div class="glass c6 scroll"><h3>Reports</h3><table><tr><th>Period</th><th>Status</th><th class=n>Tries</th></tr>{rep}</table>
 <p class="q">“preview” means built but not sent: sending is not authorized.</p></div>
+<div class="glass c6 scroll"><h3>Source reliability (learned from closed trades)</h3><table><tr><th>Source</th><th class=n>W</th><th class=n>L</th><th class=n>Score</th></tr>{src}</table>
+<p class="q">Score = (wins+1)/(wins+losses+2). A source with 3+ closed trades and a score below 0.35 stops qualifying. {esc(links_s)}</p></div>
 <div class="glass c12"><h3>Decisions: every news item, with reason and evidence</h3>{decisions_table(d)}</div></div></section>"""
 
 

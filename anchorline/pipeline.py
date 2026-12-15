@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from decimal import Decimal as D
 
-from . import calendar as cal, evidence as ev, models, risk
+from . import calendar as cal, evidence as ev, learning, links, models, risk
 from .universe import UNIVERSE, VERSION
 
 STOP_PCT, LIQ_PCT, COST_BPS = D("0.04"), D("0.005"), D("0.0005")
@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS docs(doc_id TEXT PRIMARY KEY, title TEXT NOT NULL, ur
 
 def init(c):
     c.executescript(SCHEMA)
+    c.executescript(links.SCHEMA)
+    c.executescript(learning.SCHEMA)
     models.init(c)
 
 
@@ -46,7 +48,7 @@ def build_proposal(doc_id, a, quote, prev_volume, stop_pct=STOP_PCT) -> risk.Pro
                          (ask - bid) + entry * COST_BPS, int(D(prev_volume) * LIQ_PCT))
 
 
-def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVERSE, live=False):
+def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVERSE, live=False, link_check=links.check):
     """One document. Returns outcome string. Never raises on model failure (records and moves on)."""
     if c.execute("SELECT 1 FROM seen_docs WHERE doc_id=?", (doc.doc_id,)).fetchone():
         return "seen"
@@ -72,6 +74,10 @@ def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVER
             outcome = "duplicate_event"
         elif not entry_window_ok(now):
             outcome = "outside_entry_window"
+        elif learning.blocked(c, learning.source_of(doc.url)):
+            outcome = "blocked_by_source_score"
+        elif not links.verify_and_record(c, doc.doc_id, doc.url, now, link_check)[0]:
+            outcome = "blocked_by_link: source link did not open"      # checked only for trades that would otherwise proceed
         else:
             try:
                 cal.exit_deadline(now.replace(tzinfo=timezone.utc).astimezone(cal.NY).date(), pilot_end)

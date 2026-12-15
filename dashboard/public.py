@@ -24,12 +24,12 @@ def scorecard(d):
         ("No stock above 10%; cash never negative", tag("simulator", "simulator-tested"), "Enforced by the risk engine (7.5% long cap). Never exercised against live fills."),
         ("Exit within three trading days", tag("simulator", "simulator-tested"), "Deadline worker uses a verified NYSE calendar. Not exercised live."),
         ("At least 20 completed trades", tag("missing", f"{d['closed']} / 20"), "Not on track: the window is mostly gone and trades are not manufactured to hit a quota."),
-        ("Source reliability learning", tag("missing", "not built"), "Planned, not implemented."),
+        ("Source reliability learning", tag("tested", "built; nothing learned yet"), "Closed trades credit or debit their news source; weak sources stop qualifying. Needs completed trades to mean anything."),
         ("Policy changes by authenticated email", tag("tested", "tested; no real mail yet"), f"Mail outcomes so far: {', '.join(f'{k} {v}' for k, v in mails.items()) or 'none'}."),
         ("Daily pre-open report, quiet days included", tag("observed", "preview built") if reps else tag("awaiting"), f"Sent: {len(sent)}. Sending is disabled until the owner authorizes it."),
         ("Dashboards for head / owner / family", tag("observed", "deployed, token-gated"), "Role views need a token; family view uses a labeled demo allocation."),
         ("Daily cost of running visible", tag("observed"), "Shown to the investment head: hosting $0, model spend estimated against a $5 cap."),
-        ("News links open (a dead link scores zero)", tag("missing", "not verified"), "Link checking is not built."),
+        ("News links open (a dead link scores zero)", tag("tested", "checked before every entry"), "A trade is blocked unless its link opens. Headlines shown in the decision feed are not all pre-checked; only candidate trades are."),
     ]
     return ('<div class="scroll"><table><tr><th>Requirement</th><th>Evidence</th><th>Detail</th></tr>'
             + "".join(f"<tr><td>{esc(a)}</td><td>{b}</td><td class=q>{esc(c)}</td></tr>" for a, b, c in rows) + "</table></div>")
