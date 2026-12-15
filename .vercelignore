@@ -7,3 +7,8 @@ scripts
 anchorline
 CLAUDE.md
 *.db
+.github
+eval
+README.md
+IMPLEMENTATION_STATUS.md
+START_HERE.md

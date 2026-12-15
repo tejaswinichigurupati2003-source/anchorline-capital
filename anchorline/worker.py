@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
 
-from . import calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, risk
+from . import calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, report, risk
 from .alpaca import ReadOnlyClient
 from .alpaca_exec import AlpacaBroker
 from .universe import UNIVERSE
@@ -23,6 +23,8 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
     equity = D(acct["equity"])
     today = anow.astimezone(cal.NY).date().isoformat()
     rc.snapshot(c, acct, now)
+    for k, v in (("last_tick", now.isoformat()), ("mode", cfg.mode), ("orders_enabled", str(cfg.submit_orders).lower())):
+        risk._set(c, k, v)                       # heartbeat + flags for the dashboard
     if risk._get(c, "session_date") != today:
         risk.start_session(c, equity); risk._set(c, "session_date", today)
     for (cid,) in c.execute("SELECT client_id FROM orders WHERE state NOT IN ('filled','cancelled','rejected','intent')").fetchall():
@@ -77,7 +79,7 @@ def main():
     url = config.database_url()
     if not url:
         raise SystemExit("no database URL; refusing to run (no unrecorded orders)")
-    c = risk.connect(url); ex.init(c); pl.init(c)
+    c = risk.connect(url); ex.init(c); pl.init(c); report.init(c)
     client = ReadOnlyClient(cfg.broker_url, os.environ["ALPACA_API_KEY_ID"], os.environ["ALPACA_API_SECRET_KEY"])
     equity = D(client.account()["equity"])
     broker = AlpacaBroker(client, cfg.submit_orders, equity)

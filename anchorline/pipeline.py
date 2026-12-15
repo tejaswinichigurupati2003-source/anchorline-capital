@@ -13,7 +13,8 @@ from .universe import UNIVERSE, VERSION
 STOP_PCT, LIQ_PCT, COST_BPS = D("0.04"), D("0.005"), D("0.0005")
 SCHEMA = """CREATE TABLE IF NOT EXISTS seen_docs(doc_id TEXT PRIMARY KEY, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS analyses(id INTEGER PRIMARY KEY, doc_id TEXT NOT NULL, at TEXT NOT NULL, route TEXT NOT NULL,
-  analysis TEXT NOT NULL, gate TEXT NOT NULL, outcome TEXT NOT NULL, decision_id INTEGER, universe_version TEXT NOT NULL);"""
+  analysis TEXT NOT NULL, gate TEXT NOT NULL, outcome TEXT NOT NULL, decision_id INTEGER, universe_version TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS docs(doc_id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT, published_at TEXT);"""
 
 
 def init(c):
@@ -50,6 +51,7 @@ def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVER
     if c.execute("SELECT 1 FROM seen_docs WHERE doc_id=?", (doc.doc_id,)).fetchone():
         return "seen"
     c.execute("INSERT INTO seen_docs VALUES(?,?) ON CONFLICT DO NOTHING", (doc.doc_id, now.isoformat()))
+    c.execute("INSERT INTO docs VALUES(?,?,?,?) ON CONFLICT DO NOTHING", (doc.doc_id, doc.title, doc.url, doc.published_at.isoformat()))
     a = route = None
     for route in routes:
         try:
