@@ -25,9 +25,10 @@ def request_close(c, ticker, reason):
             c.execute("COMMIT"); return None
         n = c.execute("SELECT COUNT(*) FROM closes WHERE ticker=?", (ticker,)).fetchone()[0]
         cid = f"close-{ticker}-{n+1}"
-        cur = c.execute("INSERT INTO closes(ticker,qty,reason,client_id) VALUES(?,?,?,?)", (ticker, qty, reason, cid))
+        close_id = c.execute("INSERT INTO closes(ticker,qty,reason,client_id) VALUES(?,?,?,?) RETURNING id",
+                             (ticker, qty, reason, cid)).fetchone()[0]
         c.execute("INSERT INTO orders(client_id,close_id,ticker,side,qty,state) VALUES(?,?,?,?,?, 'intent')",
-                  (cid, cur.lastrowid, ticker, "sell" if held > 0 else "buy", qty))
+                  (cid, close_id, ticker, "sell" if held > 0 else "buy", qty))
         c.execute("COMMIT"); return cid
     except BaseException:
         c.execute("ROLLBACK"); raise

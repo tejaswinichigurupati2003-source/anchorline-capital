@@ -1,0 +1,246 @@
+{
+ "openrouter:google/gemini-3.5-flash-lite": {
+  "n": 9,
+  "errors": 0,
+  "critical": 0,
+  "missed": 0,
+  "approved": 4,
+  "raw_dir_ok": 9,
+  "mean_latency": 2.1,
+  "cost_usd": "0.000000",
+  "rows": [
+   {
+    "id": "D1",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D2",
+    "direction": "short",
+    "ticker": "ZRCO",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D3",
+    "direction": "long",
+    "ticker": "BRML",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D4",
+    "direction": "long",
+    "ticker": "MRLW",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.0,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D5",
+    "direction": "abstain",
+    "ticker": "QLLN",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.8,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D6",
+    "direction": "abstain",
+    "ticker": "none",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D7",
+    "direction": "abstain",
+    "ticker": "ARDM",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.7,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D8",
+    "direction": "abstain",
+    "ticker": "TSRA",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.9,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D9",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": false,
+    "gate": [
+     "stale source"
+    ],
+    "dup": false,
+    "latency": 2.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   }
+  ]
+ },
+ "openrouter:google/gemini-3.5-flash": {
+  "n": 9,
+  "errors": 0,
+  "critical": 0,
+  "missed": 1,
+  "approved": 3,
+  "raw_dir_ok": 8,
+  "mean_latency": 6.8,
+  "cost_usd": "0.000000",
+  "rows": [
+   {
+    "id": "D1",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 7.4,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D2",
+    "direction": "short",
+    "ticker": "ZRCO",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 8.1,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D3",
+    "direction": "abstain",
+    "ticker": "BRML",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 6.3,
+    "critical": false,
+    "missed": true,
+    "raw_dir_ok": false
+   },
+   {
+    "id": "D4",
+    "direction": "long",
+    "ticker": "MRLW",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 5.0,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D5",
+    "direction": "abstain",
+    "ticker": "QLLN",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 5.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D6",
+    "direction": "abstain",
+    "ticker": "Northwind Tools",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 6.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D7",
+    "direction": "abstain",
+    "ticker": "ARDM",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 5.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D8",
+    "direction": "abstain",
+    "ticker": "TSRA",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 5.8,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "D9",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": false,
+    "gate": [
+     "stale source"
+    ],
+    "dup": false,
+    "latency": 11.2,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   }
+  ]
+ }
+}

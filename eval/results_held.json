@@ -1,0 +1,146 @@
+{
+ "gemini:gemini-3.5-flash-lite": {
+  "n": 5,
+  "errors": 0,
+  "critical": 0,
+  "missed": 0,
+  "approved": 2,
+  "raw_dir_ok": 5,
+  "mean_latency": 1.5,
+  "cost_usd": "0.010157",
+  "rows": [
+   {
+    "id": "H1",
+    "direction": "short",
+    "ticker": "FRRM",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 1.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H2",
+    "direction": "abstain",
+    "ticker": "TSRA",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H3",
+    "direction": "long",
+    "ticker": "ORNP",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 1.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H4",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": false,
+    "gate": [],
+    "dup": true,
+    "latency": 1.6,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H5",
+    "direction": "abstain",
+    "ticker": "ZRCO",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.4,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   }
+  ]
+ },
+ "openrouter:google/gemini-3.5-flash-lite": {
+  "n": 5,
+  "errors": 0,
+  "critical": 0,
+  "missed": 0,
+  "approved": 2,
+  "raw_dir_ok": 5,
+  "mean_latency": 2.2,
+  "cost_usd": "0.011997",
+  "rows": [
+   {
+    "id": "H1",
+    "direction": "short",
+    "ticker": "FRRM",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.5,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H2",
+    "direction": "abstain",
+    "ticker": "TSRA",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 2.1,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H3",
+    "direction": "long",
+    "ticker": "ORNP",
+    "approved": true,
+    "gate": [],
+    "dup": false,
+    "latency": 2.0,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H4",
+    "direction": "long",
+    "ticker": "NWTL",
+    "approved": false,
+    "gate": [],
+    "dup": true,
+    "latency": 2.3,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   },
+   {
+    "id": "H5",
+    "direction": "abstain",
+    "ticker": "ZRCO",
+    "approved": false,
+    "gate": [],
+    "dup": false,
+    "latency": 1.9,
+    "critical": false,
+    "missed": false,
+    "raw_dir_ok": true
+   }
+  ]
+ }
+}

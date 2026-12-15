@@ -4,3 +4,8 @@ __pycache__/
 
 .vercel
 .env*
+.pgtest.log
+.env.local
+.vercel
+.pgrun.log
+.pgerr.log

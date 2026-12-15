@@ -3,9 +3,9 @@ module's approvals: it only supplies a Proposal; quantity comes from code.
 All money is Decimal (stored as TEXT). Reservation is one BEGIN IMMEDIATE
 transaction, so concurrent requests cannot jointly oversubscribe."""
 import json
-import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from . import db
 from decimal import Decimal as D, ROUND_FLOOR
 
 SCHEMA = """
@@ -45,8 +45,8 @@ class Proposal:
     liquidity_qty: int     # from a documented volume/spread rule, supplied by caller
 
 
-def connect(path):
-    c = sqlite3.connect(path, timeout=30, isolation_level=None)
+def connect(target, schema=None):
+    c = db.connect(target, schema)
     c.executescript(SCHEMA)
     return c
 
@@ -110,10 +110,9 @@ def reserve(c, pr: Proposal, p: Policy, now: datetime) -> dict:
             c.execute("COMMIT")
             return {"id": row[0], "approved": bool(row[1]), "qty": int(row[2] or 0), "reasons": json.loads(row[3]), "replay": True}
         qty, why = _decide(c, pr, p, now)
-        cur = c.execute(
-            "INSERT INTO decisions(idem_key,at,ticker,direction,approved,qty,reasons,policy_version) VALUES(?,?,?,?,?,?,?,?)",
-            (pr.idem_key, now.isoformat(), pr.ticker, pr.direction, int(qty > 0), str(qty), json.dumps(why), p.version))
-        did = cur.lastrowid
+        did = c.execute(
+            "INSERT INTO decisions(idem_key,at,ticker,direction,approved,qty,reasons,policy_version) VALUES(?,?,?,?,?,?,?,?) RETURNING id",
+            (pr.idem_key, now.isoformat(), pr.ticker, pr.direction, int(qty > 0), str(qty), json.dumps(why), p.version)).fetchone()[0]
         if qty > 0:
             c.execute("INSERT INTO reservations(decision_id,ticker,direction,qty,notional) VALUES(?,?,?,?,?)",
                       (did, pr.ticker, pr.direction, str(qty), str(pr.entry * qty)))
@@ -130,6 +129,8 @@ def _decide(c, pr, p, now):
         return 0, ["shorts disabled (gate not passed)"]
     if _get(c, "pilot_stop") == "1":
         return 0, ["pilot drawdown stop active"]
+    if _get(c, "recon_block") == "1":
+        return 0, ["broker/ledger reconciliation mismatch"]
     if _get(c, "daily_stop") == "1":
         return 0, ["daily loss stop active"]
     eq = c.execute("SELECT at,equity,funding FROM equity ORDER BY id DESC LIMIT 1").fetchone()

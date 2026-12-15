@@ -40,7 +40,7 @@ def create_intent(c, reservation_id, client_id):
     if not r:
         raise ValueError("no active reservation")
     side = "buy" if r[1] == "long" else "sell"
-    c.execute("INSERT OR IGNORE INTO orders(client_id,reservation_id,ticker,side,qty,state) VALUES(?,?,?,?,?,'intent')",
+    c.execute("INSERT INTO orders(client_id,reservation_id,ticker,side,qty,state) VALUES(?,?,?,?,?,'intent') ON CONFLICT DO NOTHING",
               (client_id, reservation_id, r[0], side, int(r[2])))
 
 
@@ -78,10 +78,12 @@ def reconcile(c, broker, client_id):
     try:
         o = c.execute("SELECT ticker,side,reservation_id,close_id FROM orders WHERE client_id=?", (client_id,)).fetchone()
         for f in b["fills"]:
-            if c.execute("INSERT OR IGNORE INTO fills VALUES(?,?,?,?)", (f["id"], client_id, f["qty"], str(f["price"]))).rowcount:
+            if c.execute("INSERT INTO fills VALUES(?,?,?,?) ON CONFLICT DO NOTHING", (f["id"], client_id, f["qty"], str(f["price"]))).rowcount:
                 signed = D(f["price"]) * f["qty"] * (1 if o[1] == "buy" else -1)
-                c.execute("INSERT INTO positions VALUES(?,?) ON CONFLICT(ticker) DO UPDATE SET signed_value="
-                          "CAST(CAST(signed_value AS NUMERIC)+? AS TEXT)", (o[0], str(signed), float(signed)))
+                cur = c.execute("SELECT signed_value FROM positions WHERE ticker=?", (o[0],)).fetchone()
+                new = (D(cur[0]) if cur else D(0)) + signed      # exact Decimal; inside the locked transaction
+                c.execute("INSERT INTO positions VALUES(?,?) ON CONFLICT(ticker) DO UPDATE SET signed_value=excluded.signed_value",
+                          (o[0], str(new)))
         filled = c.execute("SELECT COALESCE(SUM(qty),0) FROM fills WHERE client_id=?", (client_id,)).fetchone()[0]
         st = b["status"] if b["status"] in TERMINAL else ("partial" if filled else "submitted")
         c.execute("UPDATE orders SET state=?,filled_qty=?,broker_id=? WHERE client_id=?", (st, filled, b["id"], client_id))
