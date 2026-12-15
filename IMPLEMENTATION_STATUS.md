@@ -64,3 +64,14 @@ Only one Alpaca paper account is known. If it is also the assessed account, deve
 - Vercel (free Hobby) project `anchorline-capital`: static **build-status page only** at https://anchorline-capital-eight.vercel.app (HTTP 200 checked with curl, no login). It is NOT the dashboard, has no DB/broker access and proves nothing about trading. Per-deployment URLs are SSO-protected (302), the alias is public.
 - Neon: **blocked**. `Neon_Database_Url` in `.env` is a GitHub URL, not a Postgres connection string (`scripts/check_db.py` fails to parse it). Needs the real `postgresql://...` string; code accepts `DATABASE_URL` or `Neon_Database_Url`.
 - Postgres port of the ledger, scheduler (GitHub Actions cron) and dashboards: not started.
+
+## Shadow pipeline (2026-12-16)
+- `pipeline.py` + `universe.py` (candidate list, unvalidated): live Alpaca News -> model (primary/fallback) -> code gate -> dedup -> entry-window/exit-deadline -> quote+bars -> `risk.reserve`. Shadow only: reservation marked `shadow`, **no broker write path exists in this module or in `alpaca.py`**. 8 unit tests (62 total, SQLite).
+- Live shadow pass on the Neon ledger (`python scripts/shadow_run.py 10`): 50 headlines fetched, 6 touched the universe; outcomes: 5 abstain, 1 outside_entry_window; 0 would_trade; spend ~$0.011. Tiny sample; says the plumbing runs on real data, nothing about decision quality.
+- Candidate parameters, NOT validated or user-approved: stop 4%, liquidity 0.5% of prior-day IEX volume, cost = spread + 5 bps, pilot end 2026-12-18 (PDF date, unconfirmed).
+- Evidence limit: Alpaca news items are short aggregator snippets (e.g. fiscal.ai); no primary-source/EDGAR verification yet, so the verbatim-quote check only proves the model quoted the snippet.
+
+## Where the build is stuck / not done (as of this entry)
+1. Executor (Alpaca write path), worker loop and scheduler: not built. Placing paper orders on the user's single account needs the user's explicit go-ahead when it is ready.
+2. Reports, policy-email intake, dashboards (head/owner/family), source-score learning, SEC EDGAR: not built. Email needs the mailbox identity and send authorization.
+3. Calendar reality: the PDF window is 14-18 Dec 2026; no orders have been placed, so the 20-trade requirement cannot be met and any assessed run is at best partial. To be disclosed.
