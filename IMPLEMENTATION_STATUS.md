@@ -56,3 +56,8 @@ Only one Alpaca paper account is known. If it is also the assessed account, deve
 - Model spend: `MAX_MODEL_SPEND=5.00` USD total for the whole pilot (in git-ignored `.env`). Chosen small because funded credits are unverified. Enforcement lives in the model adapter (not built yet): once reached, no new analysis/entries; reconciliation and exits continue. Change only by the user.
 - Infrastructure: **$0**. Free tiers only (Vercel Hobby, Neon free, GitHub Actions). No paid upgrade, card or overage to be accepted without the user.
 - Known deploy consequence: the SQLite ledger must move to Postgres (Neon) for a serverless host; Vercel Hobby crons run at most daily, so the 5-minute worker/exit loop needs an external scheduler (GitHub Actions cron, best-effort timing, or QStash free tier). Exit reliability on a best-effort scheduler is a disclosed risk.
+
+## Deployment (2026-12-16)
+- Vercel (free Hobby) project `anchorline-capital`: static **build-status page only** at https://anchorline-capital-eight.vercel.app (HTTP 200 checked with curl, no login). It is NOT the dashboard, has no DB/broker access and proves nothing about trading. Per-deployment URLs are SSO-protected (302), the alias is public.
+- Neon: **blocked**. `Neon_Database_Url` in `.env` is a GitHub URL, not a Postgres connection string (`scripts/check_db.py` fails to parse it). Needs the real `postgresql://...` string; code accepts `DATABASE_URL` or `Neon_Database_Url`.
+- Postgres port of the ledger, scheduler (GitHub Actions cron) and dashboards: not started.

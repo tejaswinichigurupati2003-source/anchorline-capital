@@ -1,0 +1,9 @@
+.env
+.env.*
+docs
+sources
+tests
+scripts
+anchorline
+CLAUDE.md
+*.db

@@ -60,3 +60,9 @@ def load_dotenv(path=".env", env=None):
             k, v = ln.split("=", 1)
             if v.strip() and k.strip() not in env:
                 env[k.strip()] = v.strip().strip('"').strip("'")
+
+
+def database_url(env=None):
+    """Postgres URL (Neon). Accepts DATABASE_URL or the legacy Neon_Database_Url name."""
+    env = os.environ if env is None else env
+    return env.get("DATABASE_URL") or env.get("Neon_Database_Url")
