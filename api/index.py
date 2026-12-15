@@ -137,6 +137,10 @@ def head_view(d):
     issues = data.parse(kv.get("recon_issues", "[]"), [])
     use = "".join(f"<tr><td>{esc(a)}</td><td class=n>{b}</td><td class=n>${float(c):.4f}</td></tr>" for a, c, b in d["usage"]) or "<tr><td colspan=3 class=q>No model usage.</td></tr>"
     cap = os.environ.get("MAX_MODEL_SPEND", "5.00")
+    pol = "".join(f"<tr><td>{esc(v)}</td><td>{esc(src)}</td><td>{esc(str(at)[:16])}</td><td class=q>{esc(' · '.join(f'{k}={x}' for k, x in data.parse(st, {}).items() if x not in (False, [])))}</td></tr>"
+                  for v, src, at, st in d.get("policy", [])) or "<tr><td colspan=4 class=q>No policy versions yet.</td></tr>"
+    mail_s = ", ".join(f"{k}: {n}" for k, n in d.get("mail", [])) or "none received"
+    rep = "".join(f"<tr><td>{esc(p_)}</td><td>{chip(st, 'ok' if st == 'sent' else 'warn')}</td><td class=n>{a}</td></tr>" for p_, st, a in d.get("reports", [])) or "<tr><td colspan=3 class=q>No reports yet.</td></tr>"
     banner = ('<div class="note">Orders are <b>disabled</b>: the worker is in shadow mode. Decisions below are recorded, not traded.</div>'
               if kv.get("orders_enabled") != "true" else '<div class="note">Order submission is <b>enabled</b> on the paper account.</div>')
     return f"""<section><span class="badge">Investment head · full view</span><h2>Control room</h2>{banner}
@@ -151,6 +155,10 @@ def head_view(d):
 <div class="glass c4"><h3>Daily cost of running</h3><table><tr><th>Day</th><th class=n>Calls</th><th class=n>Model $ (est.)</th></tr>{use}</table>
 <p class="q">Hosting $0 (free tiers). Model cost is an estimate from assumed rates; cap ${esc(cap)} total.</p></div>
 <div class="glass c12 scroll"><h3>Orders ledger</h3><table><tr><th>Client ID</th><th>Ticker</th><th>Side</th><th class=n>Qty</th><th class=n>Filled</th><th>State</th></tr>{od}</table></div>
+<div class="glass c6 scroll"><h3>Policy versions (changes only by authenticated email)</h3><table><tr><th>Ver</th><th>Source</th><th>Effective (UTC)</th><th>Settings</th></tr>{pol}</table>
+<p class="q">Mail outcomes (counts only; senders and text are never shown): {esc(mail_s)}</p></div>
+<div class="glass c6 scroll"><h3>Reports</h3><table><tr><th>Period</th><th>Status</th><th class=n>Tries</th></tr>{rep}</table>
+<p class="q">“preview” means built but not sent: sending is not authorized.</p></div>
 <div class="glass c12"><h3>Decisions: every news item, with reason and evidence</h3>{decisions_table(d)}</div></div></section>"""
 
 

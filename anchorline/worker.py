@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
 
-from . import calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, report, risk
+from . import policy as pol, calendar as cal, config, exits, execution as ex, pipeline as pl, reconcile as rc, report, risk
 from .alpaca import ReadOnlyClient
 from .alpaca_exec import AlpacaBroker
 from .universe import UNIVERSE
@@ -17,7 +17,8 @@ CONC_EXIT = D("0.095")
 
 
 def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=ROUTES, news=None):
-    policy, log = policy or risk.Policy(), []
+    pol.init(c)
+    policy, log = policy or pol.active_policy(c), []
     anow = now.replace(tzinfo=timezone.utc)      # calendar/exits use aware UTC; the ledger stores naive UTC
     acct = client.account()
     equity = D(acct["equity"])
@@ -71,6 +72,23 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
     return log
 
 
+def daily_report(c, cfg, now, user, pw):
+    """One pre-open report per NY date: built from 08:45 ET on session days, with catch-up later the same
+    day (the reference builds missed their window and never sent). Sent only if EMAIL_SEND_ENABLED + recipient."""
+    from zoneinfo import ZoneInfo
+    ny = now.replace(tzinfo=timezone.utc).astimezone(ZoneInfo("America/New_York"))
+    if not cal.is_session(ny.date()) or (ny.hour, ny.minute) < (8, 45):
+        return
+    period = ny.date().isoformat()
+    if not c.execute("SELECT 1 FROM reports WHERE period=?", (period,)).fetchone():
+        report.save(c, period, report.build(c, period, now), now)
+        print("report built:", period)
+    to = os.environ.get("REPORT_RECIPIENT", "")
+    if to and user and pw:
+        from . import mailbox
+        print("report status:", report.deliver(c, period, cfg, mailbox.smtp_factory(user, pw), to, user))
+
+
 def main():
     config.load_dotenv()
     cfg = config.load()
@@ -79,12 +97,22 @@ def main():
     url = config.database_url()
     if not url:
         raise SystemExit("no database URL; refusing to run (no unrecorded orders)")
-    c = risk.connect(url); ex.init(c); pl.init(c); report.init(c)
+    c = risk.connect(url); ex.init(c); pl.init(c); report.init(c); pol.init(c)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    user, pw, sender = (os.environ.get(k, "") for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "POLICY_SENDER"))
+    if user and pw and sender:                      # read-only poll; absent config = visibly idle, not an error
+        from . import mailbox
+        try:
+            res = [pol.process(c, m, sender, now) for m in mailbox.fetch_from(user, pw, sender)]
+            print("policy mail:", [r for r in res if r != "duplicate"] or "nothing new")
+        except Exception as e:
+            print("policy mail poll failed:", type(e).__name__)
     client = ReadOnlyClient(cfg.broker_url, os.environ["ALPACA_API_KEY_ID"], os.environ["ALPACA_API_SECRET_KEY"])
     equity = D(client.account()["equity"])
     broker = AlpacaBroker(client, cfg.submit_orders, equity)
     end = date.fromisoformat(os.environ.get("PILOT_END_DATE", PILOT_END.isoformat()))
-    print(" | ".join(tick(c, cfg, client, broker, datetime.now(timezone.utc).replace(tzinfo=None), pilot_end=end)))
+    daily_report(c, cfg, now, user, pw)
+    print(" | ".join(tick(c, cfg, client, broker, now, pilot_end=end)))
 
 
 if __name__ == "__main__":

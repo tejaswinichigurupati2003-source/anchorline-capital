@@ -35,13 +35,13 @@ def entry_window_ok(now_utc: datetime):
     return cal.is_session(d) and cal.open_at(d) + timedelta(minutes=5) <= aware <= cal.close_at(d) - timedelta(minutes=60)
 
 
-def build_proposal(doc_id, a, quote, prev_volume) -> risk.Proposal:
+def build_proposal(doc_id, a, quote, prev_volume, stop_pct=STOP_PCT) -> risk.Proposal:
     q = quote["quote"]; bid, ask = D(str(q["bp"])), D(str(q["ap"]))
     if bid <= 0 or ask <= 0 or ask < bid:
         raise ValueError("bad quote")
     long_ = a["direction"] == "long"
     entry = ask if long_ else bid
-    stop = entry * (1 - STOP_PCT) if long_ else entry * (1 + STOP_PCT)
+    stop = entry * (1 - stop_pct) if long_ else entry * (1 + stop_pct)
     return risk.Proposal(f"{doc_id}:{a['ticker']}:{a['direction']}", a["ticker"], a["direction"], entry, stop,
                          (ask - bid) + entry * COST_BPS, int(D(prev_volume) * LIQ_PCT))
 
@@ -76,7 +76,7 @@ def process(c, doc, routes, cap, now, client, policy, pilot_end, universe=UNIVER
             try:
                 cal.exit_deadline(now.replace(tzinfo=timezone.utc).astimezone(cal.NY).date(), pilot_end)
                 bars = client._get(f"/v2/stocks/{a['ticker']}/bars?timeframe=1Day&limit=1&feed=iex", "https://data.alpaca.markets")
-                prop = build_proposal(doc.doc_id, a, client.quote(a["ticker"]), bars["bars"][-1]["v"])
+                prop = build_proposal(doc.doc_id, a, client.quote(a["ticker"]), bars["bars"][-1]["v"], policy.stop_pct)
                 d = risk.reserve(c, prop, policy, now)
                 did = d["id"]
                 if not live:

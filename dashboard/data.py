@@ -39,6 +39,8 @@ def load():
         n_docs=(_q(c, "SELECT COUNT(*) FROM seen_docs", [(0,)]) or [(0,)])[0][0],
         usage=_q(c, "SELECT substr(at,1,10),SUM(cost::numeric),COUNT(*) FROM usage GROUP BY 1 ORDER BY 1 DESC LIMIT 10", []),
         closed=(_q(c, "SELECT COUNT(*) FROM closes WHERE status='closed'", [(0,)]) or [(0,)])[0][0],
+        policy=_q(c, "SELECT version,source,effective_at,settings FROM policy_versions ORDER BY id DESC LIMIT 8", []),
+        mail=_q(c, "SELECT outcome,COUNT(*) FROM mail_log GROUP BY 1", []),
         reports=_q(c, "SELECT period,status,attempts FROM reports ORDER BY period DESC LIMIT 10", []),
     )
     c.close()

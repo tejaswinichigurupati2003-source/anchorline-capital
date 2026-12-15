@@ -30,3 +30,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EMAIL_SEND_ENABLED: ${{ vars.EMAIL_SEND_ENABLED }}
+          POLICY_SENDER: ${{ vars.POLICY_SENDER }}
+          REPORT_RECIPIENT: ${{ vars.REPORT_RECIPIENT }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}

@@ -32,6 +32,9 @@ class Policy:
     stock_ceiling: D = D("0.10")
     max_quote_age: timedelta = timedelta(seconds=60)
     shorts_enabled: bool = False  # gated; see docs/03 short gate
+    paused: bool = False          # policy email: no new entries
+    excluded: frozenset = frozenset()   # policy email: blocked tickers
+    stop_pct: D = D("0.04")        # candidate strategy stop distance (unvalidated)
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,10 @@ def reserve(c, pr: Proposal, p: Policy, now: datetime) -> dict:
 def _decide(c, pr, p, now):
     if pr.direction not in ("long", "short"):
         return 0, ["invalid direction"]
+    if p.paused:
+        return 0, ["entries paused by policy"]
+    if pr.ticker in p.excluded:
+        return 0, ["ticker excluded by policy"]
     if pr.direction == "short" and not p.shorts_enabled:
         return 0, ["shorts disabled (gate not passed)"]
     if _get(c, "pilot_stop") == "1":
