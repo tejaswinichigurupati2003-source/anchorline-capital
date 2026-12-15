@@ -81,3 +81,7 @@ Only one Alpaca paper account is known. If it is also the assessed account, deve
 - `report.py`: ledger-built pre-open report, quiet-day explanation, SIMULATED label, guarded SMTP delivery (once per period, 3 attempts, disabled unless EMAIL_SEND_ENABLED). No SMTP credentials/mailbox configured; nothing sent. Not wired to a schedule yet.
 - `.github/workflows/tick.yml`: 5-minute market-hours cron, inert until repo variable TICK_ENABLED=true. Repo secrets/variables NOT set yet (setting them uploads the API keys to GitHub; needs the user's approval).
 - Not built: role dashboards (head/owner/family) and server-side auth, policy-email intake, source-score learning, SEC EDGAR, Postgres-backed Vercel dashboard.
+
+## Scheduler (2026-12-16)
+- Repo secrets (Alpaca, Gemini, OpenRouter, Neon) and variables set with the user's approval; mode `shadow`, `ORDER_SUBMISSION_ENABLED=false`, `TICK_ENABLED=true`, `MAX_MODEL_SPEND=5.00`, `PILOT_END_DATE=2026-12-18` (unconfirmed).
+- Manual `workflow_dispatch` run of `tick` succeeded in GitHub Actions: `recon_issues=0 | closes_sent=0 | docs={'seen': 6} | entries_placed=0` (shadow, no orders). Cron every 5 min, 14-21 UTC Mon-Fri; best-effort timing. Turn off by setting `TICK_ENABLED=false` or deleting the workflow after the pilot.
