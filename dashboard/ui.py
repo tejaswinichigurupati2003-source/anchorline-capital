@@ -107,7 +107,7 @@ def sparkline(vals):
 
 
 def page(title, body, active="", ticker=(), authed=None):
-    nav = [("/", "Status"), ("/head", "Investment head"), ("/owner", "Owner"), ("/family", "Family")]
+    nav = [("/", "Status"), ("/assessment", "Assessment"), ("/trades", "Trades"), ("/head", "Investment head"), ("/owner", "Owner"), ("/family", "Family")]
     links = "".join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{esc(t)}</a>' for h, t in nav)
     links += ('<a href="/logout">Sign out</a>' if authed else '<a href="/login">Sign in</a>')
     rail = "".join(f"<span>{esc(t)}</span>" for t in list(ticker) * 2)

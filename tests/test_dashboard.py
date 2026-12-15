@@ -11,7 +11,7 @@ FIX = {"ok": True, "kv": {"mode": "shadow", "orders_enabled": "false", "last_tic
        "orders": [("e1", "AAPL", "buy", 50, 50, "filled")],
        "analyses": [("2026-12-16T12:00:00", "n1", "r", '{"ticker":"AAPL","direction":"long","thesis":"<script>alert(1)</script>","evidence":[{"quote":"q"}]}',
                      "[]", "would_trade", "<img src=x onerror=alert(2)>", "javascript:alert(3)")],
-       "counts": {"would_trade": 1}, "n_docs": 1, "usage": [("2026-12-16", 0.01, 3)], "closed": 0, "reports": []}
+       "counts": {"would_trade": 1}, "why": [("abstain", "[]")], "per_day": {"2026-12-16": 1}, "n_fills": 0, "policy": [("v1", "default", "2026-12-16T00:00", "{}")], "mail": [], "reports": [],  "n_docs": 1, "usage": [("2026-12-16", 0.01, 3)], "closed": 0, "reports": []}
 dash.data.load = lambda: FIX
 os.environ["DASHBOARD_DATABASE_URL"] = "x"
 
@@ -38,6 +38,13 @@ class Dash(unittest.TestCase):
     def test_public_page_has_no_money(self):
         st, _, t, _ = self.req("GET", "/"); self.assertEqual(st, 200)
         self.assertNotIn("100,500", t); self.assertIn("not production-ready", t)
+
+    def test_public_assessment_and_trades_need_no_login_and_leak_nothing(self):
+        for path in ("/assessment", "/trades"):
+            st, _, t, _ = self.req("GET", path); self.assertEqual(st, 200)
+            self.assertNotIn("<script>alert", t); self.assertNotIn("FAM-01", t)
+        self.assertIn("Requirement scorecard", self.req("GET", "/assessment")[2])
+        self.assertNotIn('href="javascript:', self.req("GET", "/trades")[2])
 
     def test_unauthenticated_redirects_and_bad_token(self):
         self.assertEqual(self.req("GET", "/head")[0], 303)

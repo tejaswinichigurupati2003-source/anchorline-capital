@@ -41,6 +41,9 @@ def load():
         closed=(_q(c, "SELECT COUNT(*) FROM closes WHERE status='closed'", [(0,)]) or [(0,)])[0][0],
         policy=_q(c, "SELECT version,source,effective_at,settings FROM policy_versions ORDER BY id DESC LIMIT 8", []),
         mail=_q(c, "SELECT outcome,COUNT(*) FROM mail_log GROUP BY 1", []),
+        why=_q(c, "SELECT outcome,gate FROM analyses ORDER BY id DESC LIMIT 500", []),
+        per_day=dict(_q(c, "SELECT substr(at,1,10),COUNT(*) FROM analyses GROUP BY 1", [])),
+        n_fills=(_q(c, "SELECT COUNT(*) FROM fills", [(0,)]) or [(0,)])[0][0],
         reports=_q(c, "SELECT period,status,attempts FROM reports ORDER BY period DESC LIMIT 10", []),
     )
     c.close()

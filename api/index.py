@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from dashboard import data  # noqa: E402
+from dashboard import data, public  # noqa: E402
 from dashboard.ui import ARROW, chip, esc, money, outcome_chip, page, sparkline  # noqa: E402
 
 DEMO_SHARE = {"FAM-01": D("0.06")}      # DEMO allocation, not an actual percentage
@@ -222,6 +222,9 @@ class handler(BaseHTTPRequestHandler):
         if path == "/":
             body = public_view(d) if d.get("ok") else public_view({"ok": False}) + '<div class="note">Live data is not connected in this deployment.</div>'
             return self._send(200, page("Status", body, "/", ticker(d), bool(sess)))
+        if path in ("/assessment", "/trades"):                    # public, read-only: no auth, no secrets, no senders
+            body = public.assessment(d) if path == "/assessment" else public.trades(d)
+            return self._send(200, page(path[1:].title(), body, path, ticker(d), bool(sess)))
         want = {"/head": "head", "/owner": "owner", "/family": "family"}.get(path)
         if not want:
             return self._send(404, page("Not found", '<section><h2>Not found</h2></section>', ticker=ticker(d)))
