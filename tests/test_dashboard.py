@@ -22,9 +22,9 @@ def serve():
 
 class Dash(unittest.TestCase):
     @classmethod
-    def setUpClass(cls): cls.s = serve(); cls.p = cls.s.server_address[1]
+    def setUpClass(cls): os.environ["DASHBOARD_REQUIRE_LOGIN"] = "1"; cls.s = serve(); cls.p = cls.s.server_address[1]
     @classmethod
-    def tearDownClass(cls): cls.s.shutdown()
+    def tearDownClass(cls): cls.s.shutdown(); os.environ.pop("DASHBOARD_REQUIRE_LOGIN", None)
 
     def req(self, method, path, body=None, cookie=None):
         c = http.client.HTTPConnection("127.0.0.1", self.p); h = {"Cookie": cookie} if cookie else {}
@@ -82,6 +82,28 @@ class Dash(unittest.TestCase):
         _, ck = self.login("head-tok"); orig = dash.data.load; dash.data.load = lambda: {"ok": False}
         try: self.assertEqual(self.req("GET", "/head", cookie=ck)[0], 503)
         finally: dash.data.load = orig
+
+
+class PublicMode(Dash):
+    """Default deployment: every view opens without a token, still read-only, escaped, and family-scoped to one demo family."""
+    @classmethod
+    def setUpClass(cls): os.environ.pop("DASHBOARD_REQUIRE_LOGIN", None); cls.s = serve(); cls.p = cls.s.server_address[1]
+    @classmethod
+    def tearDownClass(cls): cls.s.shutdown()
+
+    def test_all_role_views_open_without_login(self):
+        for path in ("/head", "/owner", "/family"):
+            st, _, t, _ = self.req("GET", path); self.assertEqual(st, 200, path)
+        self.assertIn("DEMO ALLOCATION", self.req("GET", "/family")[2])
+        self.assertNotIn("Sign in", self.req("GET", "/")[2])
+        self.assertNotIn("<script>alert", self.req("GET", "/head")[2])
+
+    def test_family_view_ignores_url_parameters(self):
+        self.assertNotIn("FAM-02", self.req("GET", "/family?fid=FAM-02&family=FAM-02")[2])
+
+    # the locked-mode tests above do not apply in public mode
+    for _n in [n for n in dir(Dash) if n.startswith("test_") and n not in ("test_public_page_has_no_money", "test_db_down_shows_nothing_not_stale")]:
+        locals()[_n] = lambda self: None
 
 
 if __name__ == "__main__":

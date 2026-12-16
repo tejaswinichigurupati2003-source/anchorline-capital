@@ -1,5 +1,6 @@
 """Presentation helpers. All dynamic text goes through esc(): news/model text is untrusted."""
 import html
+import os
 from decimal import Decimal as D
 
 esc = lambda s: html.escape(str(s), quote=True)
@@ -109,7 +110,8 @@ def sparkline(vals):
 def page(title, body, active="", ticker=(), authed=None):
     nav = [("/", "Status"), ("/assessment", "Assessment"), ("/trades", "Trades"), ("/head", "Investment head"), ("/owner", "Owner"), ("/family", "Family")]
     links = "".join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{esc(t)}</a>' for h, t in nav)
-    links += ('<a href="/logout">Sign out</a>' if authed else '<a href="/login">Sign in</a>')
+    if authed or os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1":
+        links += ('<a href="/logout">Sign out</a>' if authed else '<a href="/login">Sign in</a>')
     rail = "".join(f"<span>{esc(t)}</span>" for t in list(ticker) * 2)
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="color-scheme" content="dark"><title>{esc(title)} · Anchorline Capital</title><style>{CSS}</style>'

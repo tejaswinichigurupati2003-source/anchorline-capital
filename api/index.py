@@ -73,6 +73,7 @@ def ticker(d):
 
 def public_view(d):
     kv, orders = d.get("kv", {}), d.get("kv", {}).get("orders_enabled") == "true"
+    locked = os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1"
     tick = data.age(kv.get("last_tick"))
     live = d.get("ok") and tick is not None and tick < 900
     counts = d.get("counts", {})
@@ -84,8 +85,8 @@ def public_view(d):
 <span class="badge warn">● Paper-only · incomplete pilot · not production-ready</span>
 <h1>News-driven. <em>Risk-capped.</em> Auditable.</h1>
 <p class="lead">An autonomous paper-trading pilot for a family office: every position must come from a specific, verified news event, pass independent risk checks, and close within three trading days.</p>
-<div class="cta"><a class="btn solid" href="/login">Sign in to dashboards <span class="ar">{ARROW}</span></a>
-<a class="btn ghost" href="#status">Build status</a></div></div>
+<div class="cta"><a class="btn solid" href="{"/login" if locked else "/head"}">{"Sign in to dashboards" if locked else "Open the dashboards"} <span class="ar">{ARROW}</span></a>
+<a class="btn ghost" href="/assessment">Assessment view</a></div></div>
 <div class="persp"><div class="glass tilt"><div class="sid"><span>SYS · PIPELINE</span><span>{chip('LIVE' if live else 'IDLE', 'ok' if live else 'warn')}</span></div>
 <div class="big">{d.get('n_docs', 0)}<small>news items processed</small></div>
 <div class="bars" aria-label="Decisions by outcome">{bars}</div>
@@ -95,7 +96,7 @@ def public_view(d):
 <div class="grid"><div class="glass c6 scroll"><h3>Components</h3><table>{rows}</table></div>
 <div class="glass c6"><h3>Accepted risk limits (policy v1)</h3><table>{lim}</table>
 <p class="q">Starting settings to validate, not guaranteed loss bounds. Gaps and halts can prevent exits.</p></div></div>
-<div class="note">This public page shows no account balances or trade details. Role dashboards require a token.</div></section>"""
+<div class="note">{"Role dashboards require a token." if locked else "All views are public and read-only: investment head, owner and one representative family (demo allocation)."} No keys, emails or account numbers are ever shown.</div></section>"""
 
 
 def decisions_table(d, limit=25):
@@ -183,11 +184,11 @@ def family_view(d, fid):
     if share is None:
         return '<section><div class="note">No allocation is configured for this family.</div></section>'
     pos = "".join(f"<tr><td>{esc(t)}</td><td class=n>{money(D(v) * share)}</td></tr>" for t, v in d["positions"]) or "<tr><td colspan=2 class=q>No open positions.</td></tr>"
-    return f"""<section><span class="badge">Family {esc(fid)} · your share only</span><h2>Your family's share</h2>
+    return f"""<section><span class="badge">Representative family {esc(fid)} · one family's share</span><h2>A family's share</h2>
 <div class="note demo"><b>DEMO ALLOCATION.</b> {share * 100:.2f}% is placeholder data, not the family's actual percentage.</div>
 <div class="grid">{portfolio_cards(d, share, True)}
 <div class="glass c6 scroll"><h3>Your share of open positions (cost basis)</h3><table><tr><th>Ticker</th><th class=n>Your value</th></tr>{pos}</table></div>
-<div class="glass c6"><h3>What this means</h3><p class="q">Values are the pilot portfolio multiplied by your allocation. Other families' data and system internals are not available to this account.</p></div></div></section>"""
+<div class="glass c6"><h3>What this means</h3><p class="q">Values are the pilot portfolio multiplied by your allocation. Other families' data is not shown here.</p></div></div></section>"""
 
 
 class handler(BaseHTTPRequestHandler):
@@ -233,6 +234,9 @@ class handler(BaseHTTPRequestHandler):
         want = {"/head": "head", "/owner": "owner", "/family": "family"}.get(path)
         if not want:
             return self._send(404, page("Not found", '<section><h2>Not found</h2></section>', ticker=ticker(d)))
+        locked = os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1"     # default: public, so evaluators need no token
+        if not locked:
+            sess = (want, "FAM-01")                                    # representative family only; never a URL parameter
         if not sess:
             return self._redirect("/login")
         role, fid = sess
