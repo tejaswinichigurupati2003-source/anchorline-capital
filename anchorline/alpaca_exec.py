@@ -9,7 +9,9 @@ from decimal import Decimal as D, ROUND_CEILING, ROUND_FLOOR
 from .alpaca import AlpacaError, ReadOnlyClient
 from .execution import BrokerRejected, BrokerTimeout
 
-SLIP = D("0.002")      # marketable limit 20 bps through the touch (candidate, unvalidated)
+SLIP = D("0.002")      # entries: marketable limit 20 bps through the touch (candidate, unvalidated)
+SLIP_EXIT = D("0.01")  # exits (sells; shorts are off): 100 bps through the IEX-only touch so a fast move cannot leave a close resting
+                       # unfilled past its deadline. A marketable limit still fills at the market price, not at the limit.
 STATUS = {"filled": "filled", "canceled": "cancelled", "expired": "cancelled", "rejected": "rejected", "done_for_day": "cancelled"}
 
 
@@ -41,7 +43,7 @@ class AlpacaBroker:
         bid, ask = D(str(q["bp"])), D(str(q["ap"]))
         if bid <= 0 or ask <= 0 or ask < bid:
             raise BrokerRejected("bad quote")
-        px = (ask * (1 + SLIP)).quantize(D("0.01"), ROUND_CEILING) if side == "buy" else (bid * (1 - SLIP)).quantize(D("0.01"), ROUND_FLOOR)
+        px = (ask * (1 + SLIP)).quantize(D("0.01"), ROUND_CEILING) if side == "buy" else (bid * (1 - SLIP_EXIT)).quantize(D("0.01"), ROUND_FLOOR)
         if px * qty > D("0.10") * self.equity and side == "buy":   # defense in depth: assignment 10% ceiling
             raise BrokerRejected("order notional above 10% of equity")
         self._send("POST", "/v2/orders", {"symbol": ticker, "qty": str(qty), "side": side, "type": "limit",
