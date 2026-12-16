@@ -1,25 +1,32 @@
 name: tick
-# Autonomous worker tick during US market hours (UTC, Mon-Fri). GitHub cron is best-effort: runs can start late
-# or be skipped, so exits have a 30-minute lead before the deadline close. Does nothing until the repo variable
-# TICK_ENABLED=true is set. Mode comes from repo variables (TRADING_MODE, ORDER_SUBMISSION_ENABLED, ...).
+# Autonomous worker. GitHub's free cron is unreliable (observed: ~1 scheduled run in 17h), so this job is a
+# LONG-RUNNING LOOP (scripts/run_session.py: a tick every 5 minutes in US hours for ~5h45m) that re-dispatches itself.
+# The cron below is only a backup starter (concurrency allows at most one loop + one pending). Does nothing until
+# repo variable TICK_ENABLED=true. Mode comes from repo variables (TRADING_MODE, ORDER_SUBMISSION_ENABLED, ...).
 on:
   schedule:
-    - cron: "*/5 13-21 * * 1-5"
+    - cron: "10 13 * * 1-5"
   workflow_dispatch:
 concurrency:
   group: tick
   cancel-in-progress: false
+permissions:
+  actions: write
+  contents: read
 jobs:
   tick:
     if: ${{ vars.TICK_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 355
+    outputs:
+      cont: ${{ steps.loop.outputs.continue }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11", cache: pip }
       - run: pip install -r requirements.txt
-      - run: python -m anchorline.worker
+      - id: loop
+        run: python scripts/run_session.py
         env:
           TRADING_MODE: ${{ vars.TRADING_MODE }}
           ORDER_SUBMISSION_ENABLED: ${{ vars.ORDER_SUBMISSION_ENABLED }}
@@ -35,3 +42,8 @@ jobs:
           REPORT_RECIPIENT: ${{ vars.REPORT_RECIPIENT }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+      - name: Re-dispatch (keep the loop alive)
+        if: ${{ always() && steps.loop.outputs.continue != 'false' }}
+        run: gh workflow run tick.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
