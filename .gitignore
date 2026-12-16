@@ -11,3 +11,4 @@ __pycache__/
 .pgerr.log
 .dev.log
 .deverr.log
+report_preview.html

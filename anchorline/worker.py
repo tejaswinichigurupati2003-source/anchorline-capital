@@ -87,7 +87,7 @@ def daily_report(c, cfg, now, user, pw):
         return
     period = ny.date().isoformat()
     if not c.execute("SELECT 1 FROM reports WHERE period=?", (period,)).fetchone():
-        report.save(c, period, report.build(c, period, now), now)
+        report.save(c, period, report.build_json(c, period, now), now)
         print("report built:", period)
     to = os.environ.get("REPORT_RECIPIENT", "")
     if to and user and pw:
