@@ -18,7 +18,7 @@ An autonomous, **paper-only** US-stock pilot for a family office. A position may
 | Shorts | disabled (gate not passed) |
 | Dashboards (public + head/owner/family) | deployed; family allocation is a labeled DEMO |
 
-Known gaps: no real order has gone to Alpaca; 20 completed trades is not achievable in the remaining window; the model evaluation is 14 synthetic cases; evidence is short aggregator snippets (no SEC filings yet); GitHub's free cron is best-effort so exits can run late; pilot dates and family allocations are unconfirmed.
+Known gaps: no real order has gone to Alpaca; 20 completed trades is not achievable in the remaining window; the model evaluation is 14 synthetic cases; evidence is short aggregator snippets (no SEC filings yet); the universe is a generated top-250 by IEX dollar volume plus 40 curated names, not independently validated; GitHub's free cron is best-effort so exits can run late; pilot dates and family allocations are unconfirmed.
 
 ## Architecture (one app, one database)
 `anchorline/` Python package: `config` (guards) · `risk` (sizing, reservations, stops) · `execution` + `alpaca_exec` (order lifecycle; the only Alpaca write path) · `exits` + `calendar` · `reconcile` · `pipeline` (news → `models` → `evidence` gate → `links` → `learning` → risk) · `policy` + `mailbox` (email) · `report` · `worker.tick` (one scheduled run).
