@@ -98,6 +98,14 @@ class PublicMode(Dash):
         self.assertNotIn("Sign in", self.req("GET", "/")[2])
         self.assertNotIn("<script>alert", self.req("GET", "/head")[2])
 
+    def test_view_switcher_links_the_three_views(self):
+        for path in ("/head", "/owner", "/family"):
+            t = self.req("GET", path)[2]
+            for k in ("/head", "/owner", "/family"): self.assertIn(f'href="{k}"', t)
+            self.assertEqual(t.count("aria-current=page"), 2)       # nav "Dashboard" + the selected tab
+        st, _, _, r = self.req("GET", "/dashboard?view=owner"); self.assertEqual((st, r.getheader("Location")), (303, "/owner"))
+        self.assertEqual(self.req("GET", "/dashboard?view=../../x")[3].getheader("Location"), "/head")      # whitelist, never reflected
+
     def test_family_view_ignores_url_parameters(self):
         self.assertNotIn("FAM-02", self.req("GET", "/family?fid=FAM-02&family=FAM-02")[2])
 

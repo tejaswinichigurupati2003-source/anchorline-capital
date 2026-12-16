@@ -70,6 +70,9 @@ input[type=password]{height:54px;border-radius:14px;border:1px solid var(--line)
 footer{padding:36px 0 56px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
 .mono{font-family:var(--mono)}.q{color:var(--muted);font-size:13px;margin:4px 0 0}
 svg.spark{width:100%;height:90px}
+.seg{display:inline-flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--glass);margin:0 0 18px;flex-wrap:wrap}
+.seg a{padding:9px 20px;border-radius:99px;color:var(--muted);font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.seg a:hover{color:var(--text);text-decoration:none}.seg a[aria-current]{background:var(--green);color:var(--bg);box-shadow:0 0 18px rgba(0,255,157,.35)}
 """
 
 LOGO = ('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v14M5 13a8 8 0 0016 0" fill="none" stroke="#00ff9d" '
@@ -108,7 +111,9 @@ def sparkline(vals):
 
 
 def page(title, body, active="", ticker=(), authed=None):
-    nav = [("/", "Status"), ("/assessment", "Assessment"), ("/trades", "Trades"), ("/head", "Investment head"), ("/owner", "Owner"), ("/family", "Family")]
+    nav = [("/", "Status"), ("/assessment", "Assessment"), ("/trades", "Trades"), ("/head", "Dashboard")]
+    if active in ("/owner", "/family"):
+        active = "/head"
     links = "".join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{esc(t)}</a>' for h, t in nav)
     if authed or os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1":
         links += ('<a href="/logout">Sign out</a>' if authed else '<a href="/login">Sign in</a>')

@@ -60,6 +60,12 @@ def check_token(tok):
     return None
 
 
+def switcher(active):
+    tabs = (("head", "Investment head"), ("owner", "Owner summary"), ("family", "Client family"))
+    return '<div class="seg" role="tablist" aria-label="Dashboard view">' + "".join(
+        f'<a href="/{k}"{" aria-current=page" if k == active else ""}>{esc(t)}</a>' for k, t in tabs) + "</div>"
+
+
 def ticker(d):
     if not d.get("ok"):
         return ["Database unreachable", "Paper only"]
@@ -231,6 +237,9 @@ class handler(BaseHTTPRequestHandler):
         if path in ("/assessment", "/trades"):                    # public, read-only: no auth, no secrets, no senders
             body = public.assessment(d) if path == "/assessment" else public.trades(d)
             return self._send(200, page(path[1:].title(), body, path, ticker(d), bool(sess)))
+        if path == "/dashboard":                                  # the reference build had one dashboard with a view selector
+            v = parse_qs(urlsplit(self.path).query).get("view", ["head"])[0]
+            return self._redirect("/" + (v if v in ("head", "owner", "family") else "head"))
         want = {"/head": "head", "/owner": "owner", "/family": "family"}.get(path)
         if not want:
             return self._send(404, page("Not found", '<section><h2>Not found</h2></section>', ticker=ticker(d)))
@@ -247,7 +256,7 @@ class handler(BaseHTTPRequestHandler):
         if want == "head": body = head_view(d)
         elif want == "owner": body = owner_view(d)
         else: body = family_view(d, fid if role == "family" else "FAM-01")   # family id comes from the session, never the URL
-        self._send(200, page(want.title(), body, path, ticker(d), True))
+        self._send(200, page(want.title(), "<section style=\"padding-bottom:0\">" + switcher(want) + "</section>" + body, path, ticker(d), True))
 
     def do_POST(self):
         if urlsplit(self.path).path.rstrip("/") != "/login":

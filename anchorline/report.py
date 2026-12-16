@@ -55,8 +55,8 @@ def save(c, period, body, now):
 def deliver(c, period, cfg, smtp_factory, recipient, sender):
     """Send at most once per period. Returns the final status."""
     st, attempts = c.execute("SELECT status,attempts FROM reports WHERE period=?", (period,)).fetchone()
-    if st == "sent":
-        return "sent"
+    if st in ("sent", "skipped"):          # skipped = deliberately never sent (e.g. stale preview from before sending was authorized)
+        return st
     if not cfg.email_send:
         return "preview"                      # sending not authorized: never contact a server
     if attempts >= MAX_ATTEMPTS:
