@@ -55,6 +55,10 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
         log.append("entries_blocked"); return log
     if news is None:
         news = client._get("/v1beta1/news?limit=50&sort=desc&include_content=true", "https://data.alpaca.markets")["news"]
+    have = {r[0] for r in c.execute("SELECT doc_id FROM fetched_ids")}
+    for n in news:                                  # funnel input: every distinct article ever fetched, counted once
+        if str(n["id"]) not in have:
+            c.execute("INSERT INTO fetched_ids VALUES(?) ON CONFLICT DO NOTHING", (str(n["id"]),))
     docs = [pl.to_doc(n) for n in news if set(n["symbols"]) & set(UNIVERSE)][:15]
     counts = {}
     for d in docs:
@@ -113,7 +117,12 @@ def main():
     broker = AlpacaBroker(client, cfg.submit_orders, equity)
     end = date.fromisoformat(os.environ.get("PILOT_END_DATE", PILOT_END.isoformat()))
     daily_report(c, cfg, now, user, pw)
-    print(" | ".join(tick(c, cfg, client, broker, now, pilot_end=end)))
+    try:
+        out = " | ".join(tick(c, cfg, client, broker, now, pilot_end=end))
+    except Exception as e:                          # job health must show failures, then still fail loudly
+        c.execute("INSERT INTO tick_log(at,ok,detail) VALUES(?,0,?)", (now.isoformat(), type(e).__name__)); raise
+    c.execute("INSERT INTO tick_log(at,ok,detail) VALUES(?,1,?)", (now.isoformat(), out[:200]))
+    print(out)
 
 
 if __name__ == "__main__":

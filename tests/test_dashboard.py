@@ -102,9 +102,16 @@ class PublicMode(Dash):
         for path in ("/head", "/owner", "/family"):
             t = self.req("GET", path)[2]
             for k in ("/head", "/owner", "/family"): self.assertIn(f'href="{k}"', t)
-            self.assertEqual(t.count("aria-current=page"), 2)       # nav "Dashboard" + the selected tab
+            self.assertGreaterEqual(t.count("aria-current=page"), 2)   # nav "Dashboard" + the selected tab (+ range tab on /head)
         st, _, _, r = self.req("GET", "/dashboard?view=owner"); self.assertEqual((st, r.getheader("Location")), (303, "/owner"))
         self.assertEqual(self.req("GET", "/dashboard?view=../../x")[3].getheader("Location"), "/head")      # whitelist, never reflected
+
+    def test_head_range_tabs_are_whitelisted(self):
+        for q in ("4h", "24h", "pilot", "<script>alert(1)</script>", "../../etc"):
+            st, _, t, _ = self.req("GET", "/head?range=" + q); self.assertEqual(st, 200)
+            self.assertNotIn("<script>alert(1)</script>", t)
+        t = self.req("GET", "/head?range=4h")[2]
+        for w in ("Risk monitor", "Discovery funnel", "Autonomous system", "Why the agent said no", "Daily operating cost", "Intelligence stream"): self.assertIn(w, t)
 
     def test_family_view_ignores_url_parameters(self):
         self.assertNotIn("FAM-02", self.req("GET", "/family?fid=FAM-02&family=FAM-02")[2])
