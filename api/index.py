@@ -199,17 +199,19 @@ def head_view(d, rng="pilot"):
     cap = os.environ.get("MAX_MODEL_SPEND", "5.00")
     pol = "".join(f"<tr><td>{esc(v)}</td><td>{esc(src)}</td><td>{esc(str(at)[:16])}</td></tr>" for v, src, at, _ in d.get("policy", [])) or "<tr><td colspan=3 class=q>No versions.</td></tr>"
     src = "".join(f"<tr><td>{esc(a)}</td><td class=n>{w}</td><td class=n>{l}</td><td class=n>{(D(w + 1) / D(w + l + 2)):.2f}</td></tr>" for a, w, l, _ in d.get("sources", [])) or "<tr><td colspan=4 class=q>No closed trades yet, so nothing has been learned.</td></tr>"
+    mail_s = ", ".join(f"{k}: {n}" for k, n in d.get("mail", [])) or "none received"
+    rep_s = ", ".join(f"{p_} {st}" for p_, st, _ in d.get("reports", [])[:3]) or "none yet"
     return f"""<section><span class="badge">Investment command centre · full view</span><h2>Portfolio overview</h2>{banner}
 <div class="grid"><div class="glass c8"><div class="sid"><span>EQUITY · PAPER</span><span class="seg" style="margin:0;padding:3px">{tabs}</span></div>
 <div class="big">{money(eq)}<small class="{cls}">{money(pnl, True)} · {(pnl / base * 100):+.2f}% · started {money(base)}</small></div>{sparkline(vals)}{axis}</div>
 <div class="glass c4"><h3>Key figures</h3><dl class="kv"><dt>Cash (funding)</dt><dd>{money(cash)}</dd><dt>Open positions</dt><dd>{money(pos_val)}</dd><dt>Largest position</dt><dd>{big_pct:.2f}% of 10% cap</dd><dt>Snapshots</dt><dd>{len(d['equity'])}</dd></dl>
 <h3 style="margin-top:14px">Capital allocation</h3>{alloc}</div>
-<div class="glass c6"><h3>Risk monitor</h3><table>{risk_t}</table><p class="q">Starting limits, not guaranteed bounds; gaps and halts can prevent exits.</p></div>
+<div class="glass c6" id="risk"><h3>Risk monitor</h3><table>{risk_t}</table><p class="q">Starting limits, not guaranteed bounds; gaps and halts can prevent exits.</p></div>
 <div class="glass c6"><h3>Pilot progress</h3><div class="big">{d['closed']}<small>of 20 round trips closed within three trading days</small></div>
 <dl class="kv" style="margin-top:12px"><dt>Entries executed</dt><dd>{d.get('entries', 0)}</dd><dt>Open positions</dt><dd>{len(d['positions'])}</dd><dt>Report</dt><dd>{esc(', '.join(f'{p_}:{st}' for p_, st, _ in d.get('reports', [])[:2]) or 'none')}</dd></dl></div>
 <div class="glass c6"><h3>Discovery funnel</h3>{fun_h}</div>
-<div class="glass c6"><h3>Autonomous system</h3>{health}<table style="margin-top:10px"><tr><th>UTC</th><th>Run</th><th>Result</th></tr>{act}</table></div>
-<div class="glass c12 scroll"><h3>Intelligence stream · latest verified news</h3>{news_t}</div>
+<div class="glass c6" id="ops"><h3>Autonomous system</h3>{health}<table style="margin-top:10px"><tr><th>UTC</th><th>Run</th><th>Result</th></tr>{act}</table></div>
+<div class="glass c12 scroll" id="news"><h3>Intelligence stream · latest verified news</h3>{news_t}</div>
 <div class="glass c12 scroll"><h3>Trade ledger and reasoning</h3><table><tr><th>Client ID</th><th>Ticker</th><th>Side</th><th class=n>Qty</th><th class=n>Filled</th><th>State</th></tr>{od}</table></div>
 <div class="glass c12"><h3>Decisions: every news item, with reason and evidence</h3>{decisions_table(d)}</div>
 <div class="glass c6"><h3>Why the agent said no</h3>{public.why_no(d)}</div>
@@ -217,7 +219,8 @@ def head_view(d, rng="pilot"):
 <div class="glass c4"><h3>Daily operating cost</h3><table><tr><th>Day</th><th class=n>Calls</th><th class=n>Model $ (est.)</th></tr>{use}</table><p class="q">Hosting $0 (free tiers). Estimated against a ${esc(cap)} total cap.</p></div>
 <div class="glass c4 scroll"><h3>Open positions (cost basis)</h3><table><tr><th>Ticker</th><th class=n>Value</th></tr>{pos}</table></div>
 <div class="glass c4 scroll"><h3>Policy versions</h3><table><tr><th>Ver</th><th>Source</th><th>Effective (UTC)</th></tr>{pol}</table><p class="q">Changes only by authenticated email.</p></div>
-<div class="glass c12 scroll"><h3>Source reliability (learned from closed trades)</h3><table><tr><th>Source</th><th class=n>W</th><th class=n>L</th><th class=n>Score</th></tr>{src}</table></div></div></section>"""
+<div class="glass c12 scroll" id="learning"><h3>Learning: source reliability (from closed trades)</h3><table><tr><th>Source</th><th class=n>W</th><th class=n>L</th><th class=n>Score</th></tr>{src}</table>
+<p class="q">Email: policy mail outcomes (counts only; senders and text never shown): {esc(mail_s)}. Reports: {esc(rep_s)}.</p></div></div></section>"""
 
 
 def learning_domain(url):

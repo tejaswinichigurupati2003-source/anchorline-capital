@@ -70,6 +70,24 @@ input[type=password]{height:54px;border-radius:14px;border:1px solid var(--line)
 footer{padding:36px 0 56px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
 .mono{font-family:var(--mono)}.q{color:var(--muted);font-size:13px;margin:4px 0 0}
 svg.spark{width:100%;height:90px}
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+.content{min-width:0}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 14px 14px;border-right:1px solid var(--line);background:rgba(8,12,22,.82);display:flex;flex-direction:column;gap:4px}
+.side .brand{display:flex;align-items:center;gap:12px;padding:6px 8px 18px;border-bottom:1px solid var(--line);margin-bottom:10px;letter-spacing:normal;font-size:17px}
+.side .brand .mark{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center}
+.side .brand .bt{display:flex;flex-direction:column;line-height:1.15;font-weight:650;color:var(--text)}
+.side .brand small{font:600 11px var(--mono);letter-spacing:.22em;color:var(--green);text-transform:uppercase;margin-top:3px}
+.side nav{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.side .grp{font:600 11px var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase;padding:14px 12px 6px}
+.side nav a{display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:12px;color:var(--muted);font-size:15px;background:none;border:1px solid transparent}
+.side nav a svg{flex:none;color:var(--cyan)}
+.side nav a:hover{color:var(--text);background:rgba(255,255,255,.04);text-decoration:none}
+.side nav a[aria-current]{color:var(--text);background:rgba(0,255,157,.07);border-color:rgba(0,255,157,.45);box-shadow:0 0 18px rgba(0,255,157,.12)}
+.side nav a[aria-current] svg{color:var(--green)}
+.side .foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+.side nav{flex-direction:row;flex-wrap:wrap}.side .grp{width:100%;padding:8px 6px 2px}.side nav a{padding:8px 12px;font-size:14px}.side .foot{margin-top:6px}}
+
 .seg{display:inline-flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--glass);margin:0 0 18px;flex-wrap:wrap}
 .seg a{padding:9px 20px;border-radius:99px;color:var(--muted);font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 .seg a:hover{color:var(--text);text-decoration:none}.seg a[aria-current]{background:var(--green);color:var(--bg);box-shadow:0 0 18px rgba(0,255,157,.35)}
@@ -110,17 +128,44 @@ def sparkline(vals):
             f'<polyline points="{pts}" fill="none" stroke="#00ff9d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
 
 
+def _ic(d):
+    return (f'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true">{d}</svg>')
+
+
+ICONS = {
+    "grid": _ic('<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>'),
+    "bank": _ic('<path d="M3 9l9-5 9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18"/>'),
+    "home": _ic('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>'),
+    "news": _ic('<path d="M5 5h11v14H7a2 2 0 01-2-2zM16 9h3v8a2 2 0 01-2 2"/><path d="M8 9h5M8 12h5M8 15h5"/>'),
+    "checks": _ic('<path d="M4 7l2 2 3-3M4 14l2 2 3-3M12 8h8M12 15h8"/>'),
+    "shield": _ic('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+    "pulse": _ic('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>'),
+    "mail": _ic('<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>'),
+    "clip": _ic('<rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9.5 4.5h5v2h-5zM9 11h6M9 14.5h6"/>'),
+    "git": _ic('<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-6 2-10 5"/>'),
+    "key": _ic('<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17 12v3M20 12v2"/>'),
+}
+SIDE = (("Overview", (("/head", "Portfolio overview", "grid"), ("/owner", "Executive overview", "bank"), ("/family", "Private wealth portal", "home"))),
+        ("Intelligence", (("/head#news", "Market intelligence", "news"), ("/trades", "Trade intelligence", "checks"), ("/head#risk", "Risk management", "shield"),
+                          ("/head#ops", "Autonomous operations", "pulse"), ("/head#learning", "Learning and email", "mail"))),
+        ("Assessment", (("/assessment", "Pilot assessment", "clip"),)))
+REPO = "https://github.com/tejaswinichigurupati2003-source/anchorline-capital"
+
+
 def page(title, body, active="", ticker=(), authed=None):
-    nav = [("/", "Status"), ("/assessment", "Assessment"), ("/trades", "Trades"), ("/head", "Dashboard")]
-    if active in ("/owner", "/family"):
-        active = "/head"
-    links = "".join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{esc(t)}</a>' for h, t in nav)
+    def item(h, t, ic):
+        cur = " aria-current=page" if h == active else ""
+        return f'<a href="{h}"{cur}>{ICONS[ic]}<span>{esc(t)}</span></a>'
+    groups = "".join(f'<div class="grp">{esc(g)}</div>' + "".join(item(*i) for i in items) for g, items in SIDE)
+    foot = f'<a href="{REPO}" rel="noopener noreferrer" target="_blank">{ICONS["git"]}<span>GitHub repository</span></a>'
     if authed or os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1":
-        links += ('<a href="/logout">Sign out</a>' if authed else '<a href="/login">Sign in</a>')
+        foot += (f'<a href="/logout">{ICONS["key"]}<span>Sign out</span></a>' if authed else f'<a href="/login">{ICONS["key"]}<span>Sign in</span></a>')
     rail = "".join(f"<span>{esc(t)}</span>" for t in list(ticker) * 2)
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="color-scheme" content="dark"><title>{esc(title)} · Anchorline Capital</title><style>{CSS}</style>'
-            f'<body><div class="wrap"><header class="top"><a class="brand" href="/">{LOGO}ANCHORLINE</a><nav aria-label="Primary">{links}</nav></header></div>'
-            f'<div class="tick" role="marquee" aria-label="System ticker"><div class="rail">{rail}</div></div>'
+            f'<body><div class="shell"><aside class="side"><a class="brand" href="/"><span class="mark">{LOGO}</span><span class="bt">Anchorline<small>Capital</small></span></a>'
+            f'<nav aria-label="Primary">{groups}</nav><nav class="foot" aria-label="Links">{foot}</nav></aside>'
+            f'<div class="content"><div class="tick" role="marquee" aria-label="System ticker"><div class="rail">{rail}</div></div>'
             f'<main class="wrap">{body}</main><div class="wrap"><footer>Anchorline Capital pilot · paper account only · no real money · '
-            f'not investment advice · built as a learning exercise.</footer></div></body></html>')
+            f'not investment advice · built as a learning exercise.</footer></div></div></div></body></html>')
