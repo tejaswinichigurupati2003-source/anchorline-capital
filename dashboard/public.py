@@ -4,7 +4,7 @@ import json
 from . import data
 from .ui import chip, esc, money, outcome_chip
 
-DAYS = [("Mon 14 Dec", "2026-12-14"), ("Tue 15 Dec", "2026-12-15"), ("Wed 16 Dec", "2026-12-16"), ("Thu 17 Dec", "2026-12-17"), ("Fri 18 Dec", "2026-12-18")]
+DAYS = [("Mon 14 Dec", "2026-12-14"), ("Tue 15 Dec", "2026-12-15"), ("Wed 16 Dec", "2026-12-16"), ("Thu 17 Dec", "2026-12-17"), ("Fri 18 Dec", "2026-12-18"), ("Mon 21 Dec", "2026-12-21"), ("Tue 22 Dec", "2026-12-22")]
 TAG = {"observed": "ok", "tested": "info", "simulator": "warn", "awaiting": "warn", "missing": "bad"}
 
 
@@ -44,7 +44,7 @@ def timeline(d):
         state = tag("missing", "system not running") if (first is None or iso < first) else (tag("observed", "shadow run") if n else tag("awaiting"))
         rows.append(f"<tr><td>{esc(label)}</td><td>{state}</td><td class=n>{n}</td><td>{esc(reps.get(iso, '—'))}</td></tr>")
     return ('<table><tr><th>US session</th><th>System</th><th class=n>News items analyzed</th><th>Report</th></tr>' + "".join(rows)
-            + "</table><p class=q>Dates are the assignment's; they were not independently confirmed. No orders were placed on any day.</p>")
+            + "</table><p class=q>The assignment window was 14-18 Dec; the owner extended the pilot to 22 Dec. Neither range was confirmed by the organizers.</p>")
 
 
 def why_no(d):
