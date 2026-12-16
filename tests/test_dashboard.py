@@ -111,7 +111,7 @@ class PublicMode(Dash):
             st, _, t, _ = self.req("GET", "/head?range=" + q); self.assertEqual(st, 200)
             self.assertNotIn("<script>alert(1)</script>", t)
         t = self.req("GET", "/head?range=4h")[2]
-        for w in ("Risk monitor", "Discovery funnel", "Autonomous system", "Why the agent said no", "Daily operating cost", "Intelligence stream"): self.assertIn(w, t)
+        for w in ("Risk checks", "From news to orders", "Worker activity", "Why we passed", "Daily operating cost", "News we reviewed"): self.assertIn(w, t)
 
     def test_family_view_ignores_url_parameters(self):
         self.assertNotIn("FAM-02", self.req("GET", "/family?fid=FAM-02&family=FAM-02")[2])
@@ -119,6 +119,14 @@ class PublicMode(Dash):
     # the locked-mode tests above do not apply in public mode
     for _n in [n for n in dir(Dash) if n.startswith("test_") and n not in ("test_public_page_has_no_money", "test_db_down_shows_nothing_not_stale")]:
         locals()[_n] = lambda self: None
+
+
+class Shell(unittest.TestCase):
+    def test_sidebar_only_on_dashboard_pages(self):
+        from dashboard import ui
+        self.assertIn('class="side"', ui.page("Head", "<p>x</p>", "/head"))
+        bare = ui.page("Home", "<p>x</p>", "/", side=False)
+        self.assertNotIn('class="side"', bare); self.assertIn('class="topbar"', bare); self.assertIn('/head', bare)
 
 
 if __name__ == "__main__":

@@ -72,6 +72,15 @@ footer{padding:36px 0 56px;color:var(--muted);font-size:13px;border-top:1px soli
 svg.spark{width:100%;height:90px}
 .shell{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
 .content{min-width:0}
+.shell.bare{grid-template-columns:1fr}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;border-bottom:1px solid var(--line);background:rgba(8,12,22,.82);flex-wrap:wrap}
+.topbar .brand{gap:12px;letter-spacing:normal;font-size:17px}
+.topbar .brand .mark{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center}
+.topbar .brand .bt{display:flex;flex-direction:column;line-height:1.15;font-weight:650}
+.topbar .brand small{font:600 10px var(--mono);letter-spacing:.22em;color:var(--green);text-transform:uppercase}
+.topbar nav{display:flex;gap:6px;flex-wrap:wrap}
+.topbar nav a{padding:8px 14px;border-radius:10px;color:var(--muted);font-size:14px}
+.topbar nav a:hover{color:var(--text);background:rgba(255,255,255,.05);text-decoration:none}
 .side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 14px 14px;border-right:1px solid var(--line);background:rgba(8,12,22,.82);display:flex;flex-direction:column;gap:4px}
 .side .brand{display:flex;align-items:center;gap:12px;padding:6px 8px 18px;border-bottom:1px solid var(--line);margin-bottom:10px;letter-spacing:normal;font-size:17px}
 .side .brand .mark{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center}
@@ -146,14 +155,14 @@ ICONS = {
     "git": _ic('<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-6 2-10 5"/>'),
     "key": _ic('<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17 12v3M20 12v2"/>'),
 }
-SIDE = (("Overview", (("/head", "Portfolio overview", "grid"), ("/owner", "Executive overview", "bank"), ("/family", "Private wealth portal", "home"))),
-        ("Intelligence", (("/head#news", "Market intelligence", "news"), ("/trades", "Trade intelligence", "checks"), ("/head#risk", "Risk management", "shield"),
-                          ("/head#ops", "Autonomous operations", "pulse"), ("/head#learning", "Learning and email", "mail"))),
-        ("Assessment", (("/assessment", "Pilot assessment", "clip"),)))
+SIDE = (("Dashboards", (("/head", "Investment head", "grid"), ("/owner", "Owner summary", "bank"), ("/family", "Family view", "home"))),
+        ("Detail", (("/head#news", "News reviewed", "news"), ("/trades", "Orders and decisions", "checks"), ("/head#risk", "Risk limits", "shield"),
+                    ("/head#ops", "Worker activity", "pulse"), ("/head#learning", "Sources and email", "mail"))),
+        ("Pilot", (("/assessment", "Scorecard", "clip"),)))
 REPO = "https://github.com/tejaswinichigurupati2003-source/anchorline-capital"
 
 
-def page(title, body, active="", ticker=(), authed=None):
+def page(title, body, active="", ticker=(), authed=None, side=True):
     def item(h, t, ic):
         cur = " aria-current=page" if h == active else ""
         return f'<a href="{h}"{cur}>{ICONS[ic]}<span>{esc(t)}</span></a>'
@@ -162,10 +171,15 @@ def page(title, body, active="", ticker=(), authed=None):
     if authed or os.environ.get("DASHBOARD_REQUIRE_LOGIN") == "1":
         foot += (f'<a href="/logout">{ICONS["key"]}<span>Sign out</span></a>' if authed else f'<a href="/login">{ICONS["key"]}<span>Sign in</span></a>')
     rail = "".join(f"<span>{esc(t)}</span>" for t in list(ticker) * 2)
+    brand = f'<a class="brand" href="/"><span class="mark">{LOGO}</span><span class="bt">Anchorline<small>Capital</small></span></a>'
+    if side:
+        nav = f'<aside class="side">{brand}<nav aria-label="Primary">{groups}</nav><nav class="foot" aria-label="Links">{foot}</nav></aside>'
+    else:  # landing/login: no sidebar, just a slim top bar
+        nav = (f'<header class="topbar">{brand}<nav aria-label="Primary"><a href="/head">Dashboards</a><a href="/assessment">Scorecard</a>'
+               f'<a href="/trades">Orders</a><a href="{REPO}" rel="noopener noreferrer" target="_blank">GitHub</a></nav></header>')
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="color-scheme" content="dark"><title>{esc(title)} · Anchorline Capital</title><style>{CSS}</style>'
-            f'<body><div class="shell"><aside class="side"><a class="brand" href="/"><span class="mark">{LOGO}</span><span class="bt">Anchorline<small>Capital</small></span></a>'
-            f'<nav aria-label="Primary">{groups}</nav><nav class="foot" aria-label="Links">{foot}</nav></aside>'
+            f'<body><div class="shell{"" if side else " bare"}">{nav}'
             f'<div class="content"><div class="tick" role="marquee" aria-label="System ticker"><div class="rail">{rail}</div></div>'
             f'<main class="wrap">{body}</main><div class="wrap"><footer>Anchorline Capital pilot · paper account only · no real money · '
             f'not investment advice · built as a learning exercise.</footer></div></div></div></body></html>')

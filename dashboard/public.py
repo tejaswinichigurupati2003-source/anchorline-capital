@@ -96,8 +96,8 @@ def assessment(d):
     return f"""<section><span class="badge warn">Public · read-only · evidence-tagged</span><h2>Assessment view</h2>
 <p class="q">Every row says how it is known. “Simulator-tested” and “tested” are not the same as “observed”, and nothing here claims returns.</p>
 <div class="grid"><div class="glass c12"><h3>Requirement scorecard</h3>{scorecard(d)}</div>
-<div class="glass c6"><h3>Pilot timeline</h3>{timeline(d)}</div><div class="glass c6"><h3>Discovery funnel</h3>{funnel(d)}</div>
-<div class="glass c6"><h3>Why the agent said no</h3>{why_no(d)}</div><div class="glass c6"><h3>Risk monitor</h3>{risk_monitor(d)}</div>
+<div class="glass c6"><h3>Pilot timeline</h3>{timeline(d)}</div><div class="glass c6"><h3>From news to orders</h3>{funnel(d)}</div>
+<div class="glass c6"><h3>Why we passed</h3>{why_no(d)}</div><div class="glass c6"><h3>Risk checks</h3>{risk_monitor(d)}</div>
 <div class="glass c6"><h3>Policy history</h3>{policy_history(d)}</div><div class="glass c6"><h3>Job health</h3>{job_health(d)}</div></div></section>"""
 
 
