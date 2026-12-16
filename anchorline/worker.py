@@ -59,7 +59,8 @@ def tick(c, cfg, client, broker, now, policy=None, pilot_end=PILOT_END, routes=R
     for n in news:                                  # funnel input: every distinct article ever fetched, counted once
         if str(n["id"]) not in have:
             c.execute("INSERT INTO fetched_ids VALUES(?) ON CONFLICT DO NOTHING", (str(n["id"]),))
-    docs = [pl.to_doc(n) for n in news if set(n["symbols"]) & set(UNIVERSE)][:15]
+    seen = {r[0] for r in c.execute("SELECT doc_id FROM seen_docs")}
+    docs = [pl.to_doc(n) for n in news if set(n["symbols"]) & set(UNIVERSE) and str(n["id"]) not in seen][:15]   # unseen only, so old items never crowd out new ones
     counts = {}
     for d in docs:
         o = pl.process(c, d, routes, cfg.max_model_spend, now, client, policy, pilot_end, live=cfg.submit_orders, link_check=link_check)

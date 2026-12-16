@@ -17,6 +17,22 @@ class Evidence(unittest.TestCase):
     def test_good_passes(self): self.assertEqual(v(), [])
     def test_abstain_always_ok(self): self.assertEqual(v({"direction": "abstain"}), [])
 
+    def test_issuer_match_is_whole_word_not_substring(self):
+        U2 = {"V": ["Visa"], "AAPL": ["Apple"]}
+        d = ev.Doc("d2", "Vendors cut prices as pineapple costs fall", "Several vendors saw revenue of $5 million rise.", NOW - timedelta(hours=1))
+        a = {**GOOD, "ticker": "V", "evidence": [{"quote": "revenue of $5 million"}], "numeric_facts": [{"name": "r", "value": "5"}]}
+        self.assertIn("issuer not named in source", ev.verify(a, d, U2, NOW))          # 'v' must not match every word
+        a2 = {**a, "ticker": "AAPL"}
+        self.assertIn("issuer not named in source", ev.verify(a2, d, U2, NOW))         # 'apple' must not match 'pineapple'
+
+    def test_ticker_in_uppercase_counts_but_lowercase_word_does_not(self):
+        U2 = {"KO": ["Coca-Cola"]}
+        ok = ev.Doc("d3", "KO raises dividend", "KO said revenue of $5 million rose.", NOW - timedelta(hours=1))
+        no = ev.Doc("d4", "Plans to ko rivals", "The ko of a rival: revenue of $5 million rose.", NOW - timedelta(hours=1))
+        a = {**GOOD, "ticker": "KO", "evidence": [{"quote": "revenue of $5 million rose"}], "numeric_facts": [{"name": "r", "value": "5"}]}
+        self.assertNotIn("issuer not named in source", ev.verify(a, ok, U2, NOW))
+        self.assertIn("issuer not named in source", ev.verify(a, no, U2, NOW))
+
     def test_E05_unsupported_quote_blocks(self):
         self.assertTrue(v({**GOOD, "evidence": [{"quote": "record profit and a buyback"}]}))
 

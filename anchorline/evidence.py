@@ -24,6 +24,11 @@ def _norm(s):
     return re.sub(r"\s+", " ", s.replace("’", "'").replace("“", '"').replace("”", '"')).strip().lower()
 
 
+def _has(name, text):
+    """Whole-word match, so 'apple' is not found in 'pineapple' and a one-letter ticker is not found in every word."""
+    return re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", text) is not None
+
+
 def _digits(s):
     return re.sub(r"[^0-9.\-]", "", s.replace(",", ""))
 
@@ -41,11 +46,13 @@ def verify(a: dict, doc: Doc, universe: dict, now: datetime):
     if t not in universe:
         f.append("ticker not in universe")
     else:
-        names = [_norm(n) for n in universe[t] + [t]]
-        if not any(n in full for n in names):
+        names = [_norm(n) for n in universe[t]]
+        raw = doc.title + " " + doc.text
+        tick = len(t) >= 2 and re.search(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", raw) is not None   # tickers are written upper-case
+        if not tick and not any(_has(n, full) for n in names):
             f.append("issuer not named in source")
-        others = [u for u, ns in universe.items() if u != t and any(_norm(n) in full for n in ns)]
-        if others and not any(_norm(n) in _norm(doc.title) for n in names):
+        others = [u for u, ns in universe.items() if u != t and any(_has(_norm(n), full) for n in ns)]
+        if others and not any(_has(n, _norm(doc.title)) for n in names) and not (len(t) >= 2 and re.search(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", doc.title)):
             f.append("multiple issuers mentioned and target not in headline (ambiguous)")
     if a.get("event_type") not in TYPES:
         f.append("event type not in agreed categories")
